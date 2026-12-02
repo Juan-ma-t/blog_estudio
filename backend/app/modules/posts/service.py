@@ -1,0 +1,222 @@
+from datetime import datetime, timezone
+
+from fastapi import HTTPException, status
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
+
+from app.core.utils import slugify
+from app.modules.categories.models import Category
+from app.modules.posts.models import Post, PostStatus
+from app.modules.posts.schemas import PostCreate, PostUpdate
+
+
+def _ensure_category_exists(db: Session, category_id: int) -> None:
+    if db.get(Category, category_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Categoría con id {category_id} no encontrada.",
+        )
+
+
+def list_posts(
+    db: Session,
+    *,
+    skip: int = 0,
+    limit: int = 20,
+    post_status: PostStatus | None = None,
+    category_id: int | None = None,
+    category_slug: str | None = None,
+    search: str | None = None,
+) -> tuple[list[Post], int]:
+    stmt = select(Post).options(selectinload(Post.category))
+    count_stmt = select(func.count(Post.id))
+
+    if post_status is not None:
+        stmt = stmt.where(Post.status == post_status.value)
+        count_stmt = count_stmt.where(Post.status == post_status.value)
+
+    if category_id is not None:
+        stmt = stmt.where(Post.category_id == category_id)
+        count_stmt = count_stmt.where(Post.category_id == category_id)
+
+    if category_slug is not None:
+        stmt = stmt.join(Post.category).where(Category.slug == category_slug)
+        count_stmt = count_stmt.join(Post.category).where(
+            Category.slug == category_slug
+        )
+
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        search_filter = or_(
+            Post.title.ilike(pattern),
+            Post.summary.ilike(pattern),
+        )
+        stmt = stmt.where(search_filter)
+        count_stmt = count_stmt.where(search_filter)
+
+    total = db.scalar(count_stmt) or 0
+    stmt = (
+        stmt.order_by(
+            Post.published_at.desc().nulls_last(),
+            Post.created_at.desc(),
+            Post.id.desc(),
+        )
+        .offset(skip)
+        .limit(limit)
+    )
+    items = list(db.scalars(stmt).all())
+    return items, total
+
+
+def get_post_by_id(db: Session, post_id: int) -> Post:
+    stmt = (
+        select(Post)
+        .options(selectinload(Post.category))
+        .where(Post.id == post_id)
+    )
+    post = db.scalar(stmt)
+    if post is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Post con id {post_id} no encontrado.",
+        )
+    return post
+
+
+def get_post_by_slug(db: Session, slug: str) -> Post:
+    stmt = (
+        select(Post)
+        .options(selectinload(Post.category))
+        .where(Post.slug == slug)
+    )
+    post = db.scalar(stmt)
+    if post is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Post con slug '{slug}' no encontrado.",
+        )
+    return post
+
+
+def create_post(db: Session, payload: PostCreate) -> Post:
+    raw_slug = payload.slug if payload.slug is not None else payload.title
+    normalized_slug = slugify(raw_slug)
+    if not normalized_slug:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="No se pudo generar un slug válido para el post.",
+        )
+
+    if payload.category_id is not None:
+        _ensure_category_exists(db, payload.category_id)
+
+    published_at = payload.published_at
+    if payload.status == PostStatus.PUBLISHED and published_at is None:
+        published_at = datetime.now(timezone.utc)
+
+    post = Post(
+        title=payload.title,
+        slug=normalized_slug,
+        summary=payload.summary,
+        content=payload.content,
+        status=payload.status.value,
+        meta_title=payload.meta_title,
+        meta_description=payload.meta_description,
+        published_at=published_at,
+        category_id=payload.category_id,
+    )
+    db.add(post)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Ya existe un post con ese slug.",
+        ) from None
+    return get_post_by_id(db, post.id)
+
+
+def update_post(db: Session, post_id: int, payload: PostUpdate) -> Post:
+    post = get_post_by_id(db, post_id)
+    updates = payload.model_dump(exclude_unset=True)
+
+    if "title" in updates:
+        if updates["title"] is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="El título del post no puede ser nulo.",
+            )
+        post.title = updates["title"]
+
+    if "slug" in updates:
+        if updates["slug"] is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="El slug del post no puede ser nulo.",
+            )
+        normalized_slug = slugify(updates["slug"])
+        if not normalized_slug:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="El slug proporcionado no es válido.",
+            )
+        post.slug = normalized_slug
+
+    if "summary" in updates:
+        post.summary = updates["summary"]
+
+    if "content" in updates:
+        if updates["content"] is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="El contenido del post no puede ser nulo.",
+            )
+        post.content = updates["content"]
+
+    if "meta_title" in updates:
+        post.meta_title = updates["meta_title"]
+
+    if "meta_description" in updates:
+        post.meta_description = updates["meta_description"]
+
+    if "category_id" in updates:
+        new_category_id = updates["category_id"]
+        if new_category_id is not None:
+            _ensure_category_exists(db, new_category_id)
+        post.category_id = new_category_id
+
+    if "published_at" in updates:
+        post.published_at = updates["published_at"]
+
+    if "status" in updates:
+        if updates["status"] is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="El estado del post no puede ser nulo.",
+            )
+        new_status = PostStatus(updates["status"])
+        post.status = new_status.value
+        if (
+            new_status == PostStatus.PUBLISHED
+            and post.published_at is None
+            and "published_at" not in updates
+        ):
+            post.published_at = datetime.now(timezone.utc)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Ya existe un post con ese slug.",
+        ) from None
+    return get_post_by_id(db, post.id)
+
+
+def delete_post(db: Session, post_id: int) -> None:
+    post = get_post_by_id(db, post_id)
+    db.delete(post)
+    db.commit()
