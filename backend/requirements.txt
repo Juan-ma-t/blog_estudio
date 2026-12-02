@@ -11,6 +11,12 @@ psycopg[binary]>=3.2.0,<4.0.0
 pydantic>=2.10.0,<3.0.0
 pydantic-settings>=2.6.0,<3.0.0
 
+# Renderizado SSR, Markdown, resaltado de código y sanitización HTML (Fase 2)
+jinja2>=3.1.4,<4.0.0
+markdown-it-py>=3.0.0,<4.0.0
+Pygments>=2.18.0,<3.0.0
+nh3>=0.2.18,<1.0.0
+
 # Pruebas
 pytest>=8.3.0,<9.0.0
 httpx>=0.28.0,<1.0.0

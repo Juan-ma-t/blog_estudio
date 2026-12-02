@@ -13,6 +13,7 @@ from sqlalchemy import (
     Index,
     Integer,
     Text,
+    func,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -85,6 +86,10 @@ class Post(TimestampMixin, Base):
     )
 
     category: Mapped[Category | None] = relationship(back_populates="posts")
+    slug_redirects: Mapped[list[PostSlugRedirect]] = relationship(
+        back_populates="post",
+        passive_deletes=True,
+    )
 
     @property
     def effective_meta_title(self) -> str:
@@ -95,3 +100,25 @@ class Post(TimestampMixin, Base):
     def effective_meta_description(self) -> str:
         """Devuelve meta_description personalizada o el resumen (excerpt) como respaldo SEO."""
         return (self.meta_description or self.excerpt or "").strip()
+
+
+class PostSlugRedirect(Base):
+    """Guarda slugs anteriores de un artículo para responder con HTTP 301 al nuevo slug."""
+
+    __tablename__ = "post_slug_redirects"
+    __table_args__ = (Index("ix_post_slug_redirects_post_id", "post_id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    old_slug: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    post_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("posts.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    post: Mapped[Post] = relationship(back_populates="slug_redirects")

@@ -1,13 +1,13 @@
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.utils import calculate_reading_time_min, slugify
 from app.modules.categories.models import Category
-from app.modules.posts.models import Post, PostStatus
+from app.modules.posts.models import Post, PostSlugRedirect, PostStatus
 from app.modules.posts.schemas import PostCreate, PostUpdate
 
 
@@ -184,7 +184,24 @@ def update_post(db: Session, post_id: int, payload: PostUpdate) -> Post:
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="El slug proporcionado no es válido.",
             )
-        post.slug = normalized_slug
+        if normalized_slug != post.slug:
+            old_slug = post.slug
+            post.slug = normalized_slug
+            # Si el nuevo slug era una redirección vieja, la limpiamos para evitar bucles
+            db.execute(
+                delete(PostSlugRedirect).where(
+                    PostSlugRedirect.old_slug == normalized_slug
+                )
+            )
+            existing_redirect = db.scalar(
+                select(PostSlugRedirect).where(
+                    PostSlugRedirect.old_slug == old_slug
+                )
+            )
+            if existing_redirect is None:
+                db.add(PostSlugRedirect(old_slug=old_slug, post_id=post.id))
+            else:
+                existing_redirect.post_id = post.id
 
     if "excerpt" in updates:
         post.excerpt = updates["excerpt"]
@@ -268,3 +285,93 @@ def delete_post(db: Session, post_id: int) -> None:
     post = get_post_by_id(db, post_id)
     db.delete(post)
     db.commit()
+
+
+# --- Consultas públicas y SEO (solo artículos publicados) ---
+
+
+def list_published_posts(
+    db: Session,
+    *,
+    skip: int = 0,
+    limit: int = 10,
+    category_slug: str | None = None,
+) -> tuple[list[Post], int]:
+    """Lista únicamente artículos publicados, ordenados del más reciente al más antiguo."""
+    return list_posts(
+        db,
+        skip=skip,
+        limit=limit,
+        post_status=PostStatus.PUBLISHED,
+        category_slug=category_slug,
+    )
+
+
+def get_published_post_by_slug(db: Session, slug: str) -> Post | None:
+    """Devuelve un artículo publicado por slug o None si no existe o sigue en borrador."""
+    stmt = (
+        select(Post)
+        .options(selectinload(Post.category))
+        .where(Post.slug == slug, Post.status == PostStatus.PUBLISHED.value)
+    )
+    return db.scalar(stmt)
+
+
+def find_published_redirect_slug(db: Session, old_slug: str) -> str | None:
+    """Busca si un slug antiguo tiene redirección 301 hacia un artículo publicado."""
+    stmt = (
+        select(Post.slug)
+        .join(PostSlugRedirect, PostSlugRedirect.post_id == Post.id)
+        .where(
+            PostSlugRedirect.old_slug == old_slug,
+            Post.status == PostStatus.PUBLISHED.value,
+        )
+    )
+    return db.scalar(stmt)
+
+
+def list_related_posts(
+    db: Session,
+    post: Post,
+    *,
+    limit: int = 3,
+) -> list[Post]:
+    """Devuelve artículos publicados de la misma categoría para enlazado interno SEO."""
+    if post.category_id is None:
+        return []
+    stmt = (
+        select(Post)
+        .options(selectinload(Post.category))
+        .where(
+            Post.status == PostStatus.PUBLISHED.value,
+            Post.category_id == post.category_id,
+            Post.id != post.id,
+        )
+        .order_by(
+            Post.published_at.desc().nulls_last(),
+            Post.created_at.desc(),
+        )
+        .limit(limit)
+    )
+    return list(db.scalars(stmt).all())
+
+
+def list_all_published_posts_for_seo(
+    db: Session,
+    *,
+    limit: int | None = None,
+) -> list[Post]:
+    """Obtiene artículos publicados para generar sitemap.xml y rss.xml."""
+    stmt = (
+        select(Post)
+        .options(selectinload(Post.category))
+        .where(Post.status == PostStatus.PUBLISHED.value)
+        .order_by(
+            Post.published_at.desc().nulls_last(),
+            Post.updated_at.desc(),
+            Post.id.desc(),
+        )
+    )
+    if limit is not None:
+        stmt = stmt.limit(limit)
+    return list(db.scalars(stmt).all())

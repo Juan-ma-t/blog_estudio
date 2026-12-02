@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block extra_head %}
+<script type="application/ld+json">{{ article_json_ld | safe }}</script>
+<script type="application/ld+json">{{ breadcrumb_json_ld | safe }}</script>
+{% if rendered.has_math %}
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+  crossorigin="anonymous"
+>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumbs" aria-label="Ruta de navegación">
+  <ol>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/blog">Artículos</a></li>
+    {% if post.category %}
+    <li><a href="/categoria/{{ post.category.slug }}">{{ post.category.name }}</a></li>
+    {% endif %}
+    <li aria-current="page">{{ post.title }}</li>
+  </ol>
+</nav>
+
+<article class="article-shell">
+  <header class="article-header">
+    <h1>{{ post.title }}</h1>
+    {% if post.excerpt %}
+    <p class="article-lead">{{ post.excerpt }}</p>
+    {% endif %}
+    <div class="post-meta">
+      {% if post.category %}
+      <a class="badge" href="/categoria/{{ post.category.slug }}">{{ post.category.name }}</a>
+      {% endif %}
+      <span>Por Juanma</span>
+      {% if post.published_at %}
+      <time datetime="{{ post.published_at.isoformat() }}">{{ post.published_at | format_date_es }}</time>
+      {% endif %}
+      <span>{{ post.reading_time_min }} min de lectura</span>
+    </div>
+  </header>
+
+  {% if post.cover_image_url %}
+  <figure class="article-cover">
+    <img
+      src="{{ post.cover_image_url }}"
+      alt="{{ post.cover_image_alt or post.title }}"
+      width="1200"
+      height="630"
+      loading="eager"
+      decoding="async"
+    >
+  </figure>
+  {% endif %}
+
+  {% if rendered.toc | length >= 3 %}
+  <nav class="toc" aria-label="Tabla de contenido">
+    <p class="toc-title">Contenido</p>
+    <ul>
+      {% for item in rendered.toc %}
+      <li class="toc-level-{{ item.level }}">
+        <a href="#{{ item.anchor }}">{{ item.text }}</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+
+  <div class="prose">
+    {{ rendered.html | safe }}
+  </div>
+</article>
+
+{% if related_posts %}
+<section class="related-section" aria-labelledby="relacionados-heading">
+  <h2 id="relacionados-heading">Artículos relacionados</h2>
+  <div class="post-list">
+    {% for related in related_posts %}
+    <article class="post-card">
+      <div class="post-meta">
+        {% if related.published_at %}
+        <time datetime="{{ related.published_at.isoformat() }}">{{ related.published_at | format_date_es }}</time>
+        {% endif %}
+        <span>{{ related.reading_time_min }} min de lectura</span>
+      </div>
+      <h3><a href="/blog/{{ related.slug }}">{{ related.title }}</a></h3>
+      {% if related.excerpt %}
+      <p class="post-excerpt">{{ related.excerpt }}</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if rendered.has_math %}
+<script
+  defer
+  src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+  crossorigin="anonymous"
+></script>
+<script
+  defer
+  src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  crossorigin="anonymous"
+  onload="renderMathInElement(document.querySelector('.prose'), { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"
+></script>
+{% endif %}
+{% endblock %}

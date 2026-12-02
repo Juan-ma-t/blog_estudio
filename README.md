@@ -6,10 +6,11 @@ Blog personal con sitio público renderizado en el servidor (**FastAPI + Jinja2*
 
 ```text
 blog/
-├── backend/                  # API (/api) + sitio público SSR (FastAPI)
+├── backend/                  # API (/api) + sitio público SSR (FastAPI + Jinja2)
 │   ├── app/
-│   │   ├── core/             # Configuración, base de datos, seguridad
-│   │   ├── modules/          # Módulos independientes (categories, posts, ...)
+│   │   ├── core/             # Configuración, base de datos, utilidades
+│   │   ├── modules/          # Módulos independientes (categories, posts, seo, ...)
+│   │   ├── web/              # Rutas HTML públicas, Markdown+Pygments+KaTeX, templates, CSS
 │   │   └── tests/            # Pruebas automatizadas con pytest
 │   ├── alembic/              # Migraciones de base de datos
 │   ├── pyproject.toml
@@ -26,7 +27,7 @@ blog/
 - Docker Desktop (para PostgreSQL local y `pytest`)
 - Git
 
-## Cómo levantar el proyecto en local (Fase 1)
+## Cómo levantar el proyecto en local (Fases 1 y 2)
 
 1. **Levantar PostgreSQL local en el puerto `5433` (crea `blog_dev` y `blog_test`):**
    ```powershell
@@ -56,18 +57,29 @@ blog/
    ```powershell
    uvicorn app.main:app --reload
    ```
-   - Documentación interactiva (Swagger UI): http://localhost:8000/docs
+   - Sitio público (inicio): http://localhost:8000/
+   - Listado de artículos: http://localhost:8000/blog
+   - Sitemap XML: http://localhost:8000/sitemap.xml
+   - Robots.txt: http://localhost:8000/robots.txt
+   - Feed RSS: http://localhost:8000/rss.xml
+   - Documentación interactiva de la API (Swagger UI): http://localhost:8000/docs
    - Estado del backend y base de datos: http://localhost:8000/api/health
-   - Categorías: http://localhost:8000/api/categories
-   - Artículos: http://localhost:8000/api/posts
 
 6. **Ejecutar las pruebas (sobre PostgreSQL `blog_test`):**
    ```powershell
    pytest
    ```
 
-## Endpoints disponibles (Fase 1)
+## Rutas disponibles
 
+### Sitio público y SEO (Fase 2)
+- `GET /` — Página de inicio con últimas entradas y categorías
+- `GET /blog` — Listado paginado de artículos publicados
+- `GET /blog/{slug}` — Artículo individual (Markdown + Pygments + KaTeX condicional, TOC, JSON-LD, 301 si cambia el slug, 404 para borradores)
+- `GET /categoria/{slug}` — Artículos publicados por categoría
+- `GET /sitemap.xml`, `GET /robots.txt`, `GET /rss.xml`
+
+### API JSON (Fase 1)
 - `GET /api/health` — Verifica conexión con PostgreSQL
 - `GET/POST /api/categories`, `GET/PUT/PATCH/DELETE /api/categories/{id}`, `GET /api/categories/slug/{slug}`
 - `GET/POST /api/posts`, `GET/PUT/PATCH/DELETE /api/posts/{id}`, `GET /api/posts/slug/{slug}`

@@ -1,11 +1,12 @@
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import and_, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.utils import slugify
 from app.modules.categories.models import Category
 from app.modules.categories.schemas import CategoryCreate, CategoryUpdate
+from app.modules.posts.models import Post, PostStatus
 
 
 def list_categories(
@@ -115,3 +116,28 @@ def delete_category(db: Session, category_id: int) -> None:
     category = get_category_by_id(db, category_id)
     db.delete(category)
     db.commit()
+
+
+def list_categories_with_published_counts(
+    db: Session,
+) -> list[tuple[Category, int]]:
+    """Devuelve categorías con su cantidad de artículos publicados en una sola consulta SQL."""
+    stmt = (
+        select(Category, func.count(Post.id).label("published_count"))
+        .outerjoin(
+            Post,
+            and_(
+                Post.category_id == Category.id,
+                Post.status == PostStatus.PUBLISHED.value,
+            ),
+        )
+        .group_by(Category.id)
+        .order_by(Category.name.asc())
+    )
+    return [(row[0], int(row[1])) for row in db.execute(stmt).all()]
+
+
+def find_category_by_slug(db: Session, slug: str) -> Category | None:
+    """Devuelve la categoría por slug o None (útil para páginas HTML 404)."""
+    stmt = select(Category).where(Category.slug == slug)
+    return db.scalar(stmt)

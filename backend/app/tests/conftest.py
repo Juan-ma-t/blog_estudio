@@ -60,5 +60,8 @@ def client(db_engine: Engine) -> Generator[TestClient, None, None]:
         app.dependency_overrides.clear()
         with db_engine.begin() as conn:
             conn.execute(
-                text("TRUNCATE TABLE posts, categories RESTART IDENTITY CASCADE")
+                text(
+                    "TRUNCATE TABLE post_slug_redirects, posts, categories "
+                    "RESTART IDENTITY CASCADE"
+                )
             )

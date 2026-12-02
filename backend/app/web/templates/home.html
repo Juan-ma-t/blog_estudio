@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <h1>{{ site_name }}</h1>
+  <p>
+    Cuaderno público de estudio sobre física, programación, análisis de datos e ingeniería.
+    Cada artículo forma parte de mi proceso de aprendizaje y documentación técnica.
+  </p>
+</section>
+
+{% if categories %}
+<section aria-labelledby="categorias-heading">
+  <div class="section-header">
+    <h2 id="categorias-heading">Temas de estudio</h2>
+  </div>
+  <ul class="category-list">
+    {% for category, count in categories %}
+    <li>
+      <a class="category-chip" href="/categoria/{{ category.slug }}">
+        <span>{{ category.name }}</span>
+        <span class="category-count">({{ count }})</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section aria-labelledby="recientes-heading">
+  <div class="section-header">
+    <h2 id="recientes-heading">Últimos artículos</h2>
+    <a href="/blog">Ver todos &rarr;</a>
+  </div>
+
+  {% if posts %}
+  <div class="post-list">
+    {% for post in posts %}
+    <article class="post-card">
+      <div class="post-meta">
+        {% if post.category %}
+        <a class="badge" href="/categoria/{{ post.category.slug }}">{{ post.category.name }}</a>
+        {% endif %}
+        {% if post.published_at %}
+        <time datetime="{{ post.published_at.isoformat() }}">{{ post.published_at | format_date_es }}</time>
+        {% endif %}
+        <span>{{ post.reading_time_min }} min de lectura</span>
+      </div>
+      <h3><a href="/blog/{{ post.slug }}">{{ post.title }}</a></h3>
+      {% if post.excerpt %}
+      <p class="post-excerpt">{{ post.excerpt }}</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h3>Todavía no hay artículos publicados</h3>
+    <p>Cuando publiques tu primera entrada desde el panel o la API, aparecerá aquí automáticamente.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

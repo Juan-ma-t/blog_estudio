@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block extra_head %}
+<script type="application/ld+json">{{ breadcrumb_json_ld | safe }}</script>
+{% if prev_url %}<link rel="prev" href="{{ prev_url }}">{% endif %}
+{% if next_url %}<link rel="next" href="{{ next_url }}">{% endif %}
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumbs" aria-label="Ruta de navegación">
+  <ol>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/blog">Artículos</a></li>
+    <li aria-current="page">{{ category.name }}</li>
+  </ol>
+</nav>
+
+<header style="margin-bottom: 1.5rem;">
+  <h1 style="margin: 0 0 0.4rem;">{{ category.name }}</h1>
+  {% if category.description %}
+  <p style="margin: 0 0 0.35rem; color: var(--muted);">{{ category.description }}</p>
+  {% endif %}
+  <p style="margin: 0; color: var(--muted); font-size: 0.9rem;">
+    {{ total }} {{ 'artículo publicado' if total == 1 else 'artículos publicados' }}.
+  </p>
+</header>
+
+{% if posts %}
+<div class="post-list">
+  {% for post in posts %}
+  <article class="post-card">
+    <div class="post-meta">
+      {% if post.published_at %}
+      <time datetime="{{ post.published_at.isoformat() }}">{{ post.published_at | format_date_es }}</time>
+      {% endif %}
+      <span>{{ post.reading_time_min }} min de lectura</span>
+    </div>
+    <h2><a href="/blog/{{ post.slug }}">{{ post.title }}</a></h2>
+    {% if post.excerpt %}
+    <p class="post-excerpt">{{ post.excerpt }}</p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+
+{% if total_pages > 1 %}
+<nav class="pagination" aria-label="Paginación de categoría">
+  <div>
+    {% if page > 1 %}
+    <a class="btn" href="{{ '/categoria/' ~ category.slug if page == 2 else '/categoria/' ~ category.slug ~ '?page=' ~ (page - 1) }}">&larr; Anteriores</a>
+    {% endif %}
+  </div>
+  <span style="color: var(--muted); font-size: 0.9rem;">Página {{ page }} de {{ total_pages }}</span>
+  <div>
+    {% if page < total_pages %}
+    <a class="btn" href="/categoria/{{ category.slug }}?page={{ page + 1 }}">Siguientes &rarr;</a>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}
+{% else %}
+<div class="empty-state">
+  <h2>Sin artículos en esta categoría todavía</h2>
+  <p><a href="/blog">Explorar todos los artículos</a></p>
+</div>
+{% endif %}
+{% endblock %}

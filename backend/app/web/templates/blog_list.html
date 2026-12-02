@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block extra_head %}
+{% if breadcrumb_json_ld %}
+<script type="application/ld+json">{{ breadcrumb_json_ld | safe }}</script>
+{% endif %}
+{% if prev_url %}<link rel="prev" href="{{ prev_url }}">{% endif %}
+{% if next_url %}<link rel="next" href="{{ next_url }}">{% endif %}
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumbs" aria-label="Ruta de navegación">
+  <ol>
+    <li><a href="/">Inicio</a></li>
+    <li aria-current="page">Artículos</li>
+  </ol>
+</nav>
+
+<header style="margin-bottom: 1.5rem;">
+  <h1 style="margin: 0 0 0.4rem;">Artículos</h1>
+  <p style="margin: 0; color: var(--muted);">
+    {{ total }} {{ 'artículo publicado' if total == 1 else 'artículos publicados' }}.
+  </p>
+</header>
+
+{% if categories %}
+<ul class="category-list" aria-label="Filtrar por categoría">
+  {% for category, count in categories %}
+  <li>
+    <a class="category-chip" href="/categoria/{{ category.slug }}">
+      <span>{{ category.name }}</span>
+      <span class="category-count">({{ count }})</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if posts %}
+<div class="post-list">
+  {% for post in posts %}
+  <article class="post-card">
+    <div class="post-meta">
+      {% if post.category %}
+      <a class="badge" href="/categoria/{{ post.category.slug }}">{{ post.category.name }}</a>
+      {% endif %}
+      {% if post.published_at %}
+      <time datetime="{{ post.published_at.isoformat() }}">{{ post.published_at | format_date_es }}</time>
+      {% endif %}
+      <span>{{ post.reading_time_min }} min de lectura</span>
+    </div>
+    <h2><a href="/blog/{{ post.slug }}">{{ post.title }}</a></h2>
+    {% if post.excerpt %}
+    <p class="post-excerpt">{{ post.excerpt }}</p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+
+{% if total_pages > 1 %}
+<nav class="pagination" aria-label="Paginación de artículos">
+  <div>
+    {% if page > 1 %}
+    <a class="btn" href="{{ '/blog' if page == 2 else '/blog?page=' ~ (page - 1) }}">&larr; Anteriores</a>
+    {% endif %}
+  </div>
+  <span style="color: var(--muted); font-size: 0.9rem;">Página {{ page }} de {{ total_pages }}</span>
+  <div>
+    {% if page < total_pages %}
+    <a class="btn" href="/blog?page={{ page + 1 }}">Siguientes &rarr;</a>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}
+{% else %}
+<div class="empty-state">
+  <h2>Sin artículos publicados aún</h2>
+  <p>Publica una entrada para comenzar a llenar este listado.</p>
+</div>
+{% endif %}
+{% endblock %}
