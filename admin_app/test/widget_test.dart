@@ -1,0 +1,289 @@
+import 'dart:convert';
+
+import 'package:admin_app/core/token_storage.dart';
+import 'package:admin_app/features/media/media_model.dart';
+import 'package:admin_app/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+void main() {
+  testWidgets('Login exitoso guarda JWT y muestra lista de entradas', (
+    WidgetTester tester,
+  ) async {
+    final storage = InMemoryTokenStorage();
+    final mockClient = MockClient((request) async {
+      if (request.url.path == '/api/auth/login' && request.method == 'POST') {
+        return http.Response(
+          jsonEncode({
+            'access_token': 'jwt-token-de-prueba',
+            'token_type': 'bearer',
+            'expires_in': 3600,
+            'user': {
+              'id': 1,
+              'email': 'juanma@blog.dev',
+              'created_at': '2026-12-02T10:00:00Z',
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/categories') {
+        return http.Response(
+          jsonEncode([
+            {
+              'id': 1,
+              'name': 'Física',
+              'slug': 'fisica',
+              'description': 'Mecánica clásica',
+              'created_at': '2026-12-02T10:00:00Z',
+              'updated_at': '2026-12-02T10:00:00Z',
+            },
+          ]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/posts') {
+        expect(
+          request.headers['Authorization'],
+          equals('Bearer jwt-token-de-prueba'),
+        );
+        return http.Response(
+          jsonEncode({
+            'items': [
+              {
+                'id': 1,
+                'title': 'Leyes de Newton',
+                'slug': 'leyes-de-newton',
+                'excerpt': 'Dinámica básica',
+                'content_md': '## Introducción\nTexto',
+                'cover_image_url': null,
+                'cover_image_alt': null,
+                'status': 'published',
+                'reading_time_min': 2,
+                'meta_title': null,
+                'meta_description': null,
+                'published_at': '2026-12-02T10:00:00Z',
+                'category_id': 1,
+                'category': {
+                  'id': 1,
+                  'name': 'Física',
+                  'slug': 'fisica',
+                },
+                'created_at': '2026-12-02T10:00:00Z',
+                'updated_at': '2026-12-02T10:00:00Z',
+              },
+            ],
+            'total': 1,
+            'skip': 0,
+            'limit': 50,
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/media') {
+        return http.Response(
+          jsonEncode({'items': [], 'total': 0, 'skip': 0, 'limit': 60}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response('Not found', 404);
+    });
+
+    await tester.pumpWidget(
+      BlogAdminApp(
+        apiBaseUrl: 'http://localhost:8000',
+        tokenStorage: storage,
+        httpClient: mockClient,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Panel de Administración'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('login_email_field')),
+      'juanma@blog.dev',
+    );
+    await tester.enterText(
+      find.byKey(const Key('login_password_field')),
+      'PasswordSegura123!',
+    );
+    await tester.tap(find.byKey(const Key('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    expect(await storage.readToken(), equals('jwt-token-de-prueba'));
+    expect(find.text('Leyes de Newton'), findsOneWidget);
+    expect(find.text('/blog/leyes-de-newton'), findsOneWidget);
+  });
+
+  testWidgets('Login fallido muestra mensaje de error del backend', (
+    WidgetTester tester,
+  ) async {
+    final mockClient = MockClient((request) async {
+      return http.Response(
+        jsonEncode({'detail': 'Credenciales inválidas.'}),
+        401,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    await tester.pumpWidget(
+      BlogAdminApp(
+        apiBaseUrl: 'http://localhost:8000',
+        tokenStorage: InMemoryTokenStorage(),
+        httpClient: mockClient,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('login_email_field')),
+      'juanma@blog.dev',
+    );
+    await tester.enterText(
+      find.byKey(const Key('login_password_field')),
+      'clave-mala',
+    );
+    await tester.tap(find.byKey(const Key('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Credenciales inválidas.'), findsOneWidget);
+  });
+
+  testWidgets('Editor Markdown muestra vista previa en vivo y publica entrada',
+      (WidgetTester tester) async {
+    // Pantalla ancha (Web) para activar vista dividida editor + preview
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    Map<String, dynamic>? createdPayload;
+    final posts = <Map<String, dynamic>>[];
+
+    final mockClient = MockClient((request) async {
+      if (request.url.path == '/api/auth/me') {
+        return http.Response(
+          jsonEncode({
+            'id': 1,
+            'email': 'juanma@blog.dev',
+            'created_at': '2026-12-02T10:00:00Z',
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/categories') {
+        return http.Response(
+          jsonEncode([]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/media') {
+        return http.Response(
+          jsonEncode({'items': [], 'total': 0, 'skip': 0, 'limit': 60}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/posts' && request.method == 'GET') {
+        return http.Response(
+          jsonEncode({
+            'items': posts,
+            'total': posts.length,
+            'skip': 0,
+            'limit': 50,
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/posts' && request.method == 'POST') {
+        createdPayload =
+            jsonDecode(utf8.decode(request.bodyBytes)) as Map<String, dynamic>;
+        final created = {
+          'id': 10,
+          'title': createdPayload!['title'],
+          'slug': 'energia-potencial',
+          'excerpt': createdPayload!['excerpt'],
+          'content_md': createdPayload!['content_md'],
+          'cover_image_url': null,
+          'cover_image_alt': null,
+          'status': createdPayload!['status'],
+          'reading_time_min': 1,
+          'meta_title': null,
+          'meta_description': null,
+          'published_at': '2026-12-02T12:00:00Z',
+          'category_id': null,
+          'category': null,
+          'created_at': '2026-12-02T12:00:00Z',
+          'updated_at': '2026-12-02T12:00:00Z',
+        };
+        posts.add(created);
+        return http.Response(
+          jsonEncode(created),
+          201,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response('Not found', 404);
+    });
+
+    await tester.pumpWidget(
+      BlogAdminApp(
+        apiBaseUrl: 'http://localhost:8000',
+        tokenStorage: InMemoryTokenStorage('valid-token'),
+        httpClient: mockClient,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('new_post_fab')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('editor_title_field')),
+      'Energía Potencial',
+    );
+    await tester.enterText(
+      find.byKey(const Key('editor_markdown_field')),
+      '## Concepto clave\nLa energía depende de la altura.',
+    );
+    await tester.pump();
+
+    // Vista previa en vivo renderiza el encabezado y texto Markdown
+    expect(find.text('Concepto clave'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('publish_post_button')));
+    await tester.pumpAndSettle();
+
+    expect(createdPayload, isNotNull);
+    expect(createdPayload!['title'], equals('Energía Potencial'));
+    expect(createdPayload!['status'], equals('published'));
+    expect(find.text('Energía Potencial'), findsOneWidget);
+  });
+
+  test('MediaItem deserializa JSON y expone enlace Markdown', () {
+    final item = MediaItem.fromJson({
+      'id': 7,
+      'url': 'https://cdn.example.com/demo.webp',
+      'alt_text': 'Gráfica seno',
+      'width': 800,
+      'height': 600,
+      'markdown': '![Gráfica seno](https://cdn.example.com/demo.webp)',
+      'created_at': '2026-12-02T12:00:00Z',
+    });
+    expect(item.id, equals(7));
+    expect(item.width, equals(800));
+    expect(
+      item.markdown,
+      equals('![Gráfica seno](https://cdn.example.com/demo.webp)'),
+    );
+  });
+}

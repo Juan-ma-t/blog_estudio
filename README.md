@@ -16,7 +16,10 @@ blog/
 │   ├── pyproject.toml
 │   ├── requirements.txt
 │   └── .env.example
-├── admin_app/                # Panel de administración Flutter (Fase 4)
+├── admin_app/                # Panel de administración Flutter Web y móvil (Fase 4)
+│   └── lib/
+│       ├── core/             # Cliente HTTP + JWT, tema Material 3, shell responsive
+│       └── features/         # auth, posts (lista + editor Markdown), categories, media
 ├── docker/                   # Scripts de inicialización para Docker
 └── docker-compose.yml        # PostgreSQL 16 local para desarrollo y pytest
 ```
@@ -78,6 +81,26 @@ blog/
    ```powershell
    pytest
    ```
+
+## Panel de administración Flutter (Fase 4)
+
+Con el backend activo en `http://localhost:8000` (y tu usuario admin creado con el CLI), levanta el panel en Web en el puerto `8080` (ya autorizado en `CORS_ORIGINS`):
+
+```powershell
+cd admin_app
+flutter pub get
+flutter run -d web-server --web-port 8080
+```
+- Panel admin local: http://localhost:8080
+- Para compilar apuntando a otro backend en producción:
+  ```powershell
+  flutter build web --dart-define=API_BASE_URL=https://tu-dominio.com
+  ```
+- Para correr análisis estático y pruebas de Flutter:
+  ```powershell
+  flutter analyze
+  flutter test
+  ```
 
 ## Rutas disponibles
 
