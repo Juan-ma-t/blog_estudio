@@ -28,6 +28,15 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:3000,http://localhost:8080"
 
+    # Comentarios con Giscus (opcional: se activa automáticamente al completar los 4 campos)
+    giscus_repo: str = ""
+    giscus_repo_id: str = ""
+    giscus_category: str = ""
+    giscus_category_id: str = ""
+    giscus_mapping: str = "pathname"
+    giscus_theme: str = "light"
+    giscus_lang: str = "es"
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [
@@ -35,6 +44,15 @@ class Settings(BaseSettings):
             for origin in self.cors_origins.split(",")
             if origin.strip()
         ]
+
+    @property
+    def giscus_enabled(self) -> bool:
+        return bool(
+            self.giscus_repo.strip()
+            and self.giscus_repo_id.strip()
+            and self.giscus_category.strip()
+            and self.giscus_category_id.strip()
+        )
 
 
 @lru_cache

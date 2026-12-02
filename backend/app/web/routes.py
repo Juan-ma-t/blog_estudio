@@ -268,6 +268,18 @@ def post_detail_page(
         site_url=site_url,
     )
 
+    giscus_config: dict[str, str] | None = None
+    if settings.giscus_enabled:
+        giscus_config = {
+            "repo": settings.giscus_repo.strip(),
+            "repo_id": settings.giscus_repo_id.strip(),
+            "category": settings.giscus_category.strip(),
+            "category_id": settings.giscus_category_id.strip(),
+            "mapping": settings.giscus_mapping.strip() or "pathname",
+            "theme": settings.giscus_theme.strip() or "light",
+            "lang": settings.giscus_lang.strip() or "es",
+        }
+
     context = {
         **_base_context(seo=seo, active_nav="blog"),
         "post": post,
@@ -275,6 +287,7 @@ def post_detail_page(
         "related_posts": related_posts,
         "article_json_ld": article_json_ld,
         "breadcrumb_json_ld": breadcrumb_json_ld,
+        "giscus": giscus_config,
     }
     return templates.TemplateResponse(
         request=request,

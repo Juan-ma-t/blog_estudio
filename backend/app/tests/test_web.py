@@ -2,6 +2,9 @@ import json
 import re
 
 from fastapi.testclient import TestClient
+import pytest
+
+from app.core.config import get_settings
 
 
 def _extract_json_ld_blocks(html_text: str) -> list[dict]:
@@ -200,3 +203,53 @@ def test_category_page_404_and_static_cache_headers(client: TestClient) -> None:
     css_resp = client.get("/static/css/main.css")
     assert css_resp.status_code == 200
     assert "max-age=" in css_resp.headers.get("cache-control", "")
+
+
+def test_giscus_comments_disabled_by_default_and_lazy_when_configured(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    post = client.post(
+        "/api/posts",
+        json={
+            "title": "Prueba de Comentarios Giscus",
+            "content_md": "Contenido de prueba.",
+            "status": "published",
+        },
+    ).json()
+
+    # Sin variables de entorno, Giscus no se incrusta (cero carga extra)
+    for var in (
+        "GISCUS_REPO",
+        "GISCUS_REPO_ID",
+        "GISCUS_CATEGORY",
+        "GISCUS_CATEGORY_ID",
+    ):
+        monkeypatch.setenv(var, "")
+    get_settings.cache_clear()
+    try:
+        resp_disabled = client.get(f"/blog/{post['slug']}")
+        assert resp_disabled.status_code == 200
+        assert "giscus-thread" not in resp_disabled.text
+        assert "giscus.app/client.js" not in resp_disabled.text
+
+        # Con variables configuradas, se incrusta al final del contenido con carga diferida
+        monkeypatch.setenv("GISCUS_REPO", "juanma/blog-estudios")
+        monkeypatch.setenv("GISCUS_REPO_ID", "R_kgDO12345")
+        monkeypatch.setenv("GISCUS_CATEGORY", "Comentarios")
+        monkeypatch.setenv("GISCUS_CATEGORY_ID", "DIC_kwDO12345")
+        get_settings.cache_clear()
+
+        resp_enabled = client.get(f"/blog/{post['slug']}")
+        assert resp_enabled.status_code == 200
+        html = resp_enabled.text
+        assert 'id="giscus-thread"' in html
+        assert 'data-repo="juanma/blog-estudios"' in html
+        assert 'data-repo-id="R_kgDO12345"' in html
+        assert 'data-category="Comentarios"' in html
+        assert 'data-category-id="DIC_kwDO12345"' in html
+        assert 'data-loading="lazy"' in html
+        assert "IntersectionObserver" in html
+        assert "https://giscus.app/client.js" in html
+    finally:
+        get_settings.cache_clear()

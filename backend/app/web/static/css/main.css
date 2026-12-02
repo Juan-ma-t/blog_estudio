@@ -436,6 +436,23 @@ a:focus-visible {
   padding: 0.25rem 0;
 }
 
+/* Comentarios (Giscus) */
+.comments-section {
+  margin-top: 2.5rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.comments-section h2 {
+  font-size: 1.25rem;
+  margin: 0 0 1rem;
+}
+
+.comments-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 /* Artículos relacionados */
 .related-section {
   margin-top: 2.25rem;

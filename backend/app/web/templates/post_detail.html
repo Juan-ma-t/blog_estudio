@@ -71,6 +71,30 @@
   <div class="prose">
     {{ rendered.html | safe }}
   </div>
+
+  {% if giscus %}
+  <section class="comments-section" id="comentarios" aria-labelledby="comentarios-heading">
+    <h2 id="comentarios-heading">Comentarios</h2>
+    <div
+      id="giscus-thread"
+      data-repo="{{ giscus.repo }}"
+      data-repo-id="{{ giscus.repo_id }}"
+      data-category="{{ giscus.category }}"
+      data-category-id="{{ giscus.category_id }}"
+      data-mapping="{{ giscus.mapping }}"
+      data-strict="0"
+      data-reactions-enabled="1"
+      data-emit-metadata="0"
+      data-input-position="top"
+      data-theme="{{ giscus.theme }}"
+      data-lang="{{ giscus.lang }}"
+      data-loading="lazy"
+    ></div>
+    <noscript>
+      <p class="comments-note">Activa JavaScript para cargar los comentarios con GitHub Discussions (Giscus).</p>
+    </noscript>
+  </section>
+  {% endif %}
 </article>
 
 {% if related_posts %}
@@ -109,5 +133,57 @@
   crossorigin="anonymous"
   onload="renderMathInElement(document.querySelector('.prose'), { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });"
 ></script>
+{% endif %}
+{% if giscus %}
+<script>
+  // Carga diferida real de Giscus: solo solicita client.js cuando el lector se acerca a comentarios
+  (function () {
+    const container = document.getElementById("giscus-thread");
+    if (!container) return;
+
+    function loadGiscus() {
+      if (container.dataset.loaded === "1") return;
+      container.dataset.loaded = "1";
+      const script = document.createElement("script");
+      script.src = "https://giscus.app/client.js";
+      script.async = true;
+      script.crossOrigin = "anonymous";
+      const attrs = [
+        "data-repo",
+        "data-repo-id",
+        "data-category",
+        "data-category-id",
+        "data-mapping",
+        "data-strict",
+        "data-reactions-enabled",
+        "data-emit-metadata",
+        "data-input-position",
+        "data-theme",
+        "data-lang",
+        "data-loading",
+      ];
+      attrs.forEach(function (attr) {
+        const val = container.getAttribute(attr);
+        if (val !== null) script.setAttribute(attr, val);
+      });
+      container.appendChild(script);
+    }
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(
+        function (entries) {
+          if (entries.some(function (entry) { return entry.isIntersecting; })) {
+            observer.disconnect();
+            loadGiscus();
+          }
+        },
+        { rootMargin: "300px 0px" }
+      );
+      observer.observe(container);
+    } else {
+      loadGiscus();
+    }
+  })();
+</script>
 {% endif %}
 {% endblock %}

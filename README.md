@@ -75,9 +75,14 @@ blog/
 ### Sitio público y SEO (Fase 2)
 - `GET /` — Página de inicio con últimas entradas y categorías
 - `GET /blog` — Listado paginado de artículos publicados
-- `GET /blog/{slug}` — Artículo individual (Markdown + Pygments + KaTeX condicional, TOC, JSON-LD, 301 si cambia el slug, 404 para borradores)
+- `GET /blog/{slug}` — Artículo individual (Markdown + Pygments + KaTeX condicional, TOC, JSON-LD, comentarios Giscus con carga diferida, 301 si cambia el slug, 404 para borradores)
 - `GET /categoria/{slug}` — Artículos publicados por categoría
 - `GET /sitemap.xml`, `GET /robots.txt`, `GET /rss.xml`
+
+#### Comentarios con Giscus (opcional)
+Para activar los comentarios al final de cada artículo, completa en `backend\.env` las variables generadas en https://giscus.app/es:
+- `GISCUS_REPO`, `GISCUS_REPO_ID`, `GISCUS_CATEGORY`, `GISCUS_CATEGORY_ID`
+- Opcionales: `GISCUS_MAPPING` (`pathname`), `GISCUS_THEME` (`light`), `GISCUS_LANG` (`es`)
 
 ### API JSON (Fase 1)
 - `GET /api/health` — Verifica conexión con PostgreSQL
