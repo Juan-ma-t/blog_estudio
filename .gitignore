@@ -25,6 +25,9 @@ admin_app/.flutter-plugins
 admin_app/.flutter-plugins-dependencies
 admin_app/.packages
 
+# Subidas locales de desarrollo (respaldo cuando Supabase Storage no está configurado)
+backend/uploads/
+
 # IDEs y sistema operativo
 .vscode/
 .idea/

@@ -27,7 +27,7 @@ blog/
 - Docker Desktop (para PostgreSQL local y `pytest`)
 - Git
 
-## Cómo levantar el proyecto en local (Fases 1 y 2)
+## Cómo levantar el proyecto en local (Fases 1, 2 y 3)
 
 1. **Levantar PostgreSQL local en el puerto `5433` (crea `blog_dev` y `blog_test`):**
    ```powershell
@@ -38,7 +38,10 @@ blog/
    ```powershell
    Copy-Item backend\.env.example backend\.env
    ```
-   > Cuando quieras conectar **Supabase**, solo cambia `DATABASE_URL` en `backend\.env`.
+   > Cuando quieras conectar **Supabase**, edita únicamente tu `backend\.env` local:
+   > - Base de datos: reemplaza `DATABASE_URL` por tu cadena PostgreSQL de Supabase.
+   > - Storage de imágenes: pega `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (clave secreta del servidor desde *Project Settings → API Keys*) y `SUPABASE_STORAGE_BUCKET` (bucket público, p. ej. `blog-media`).
+   > - Si dejas `SUPABASE_URL` vacío en local, las imágenes WebP se guardan automáticamente en `backend\uploads\` (servidas en `/uploads`).
 
 3. **Crear entorno virtual e instalar dependencias:**
    ```powershell
@@ -53,7 +56,12 @@ blog/
    alembic upgrade head
    ```
 
-5. **Iniciar el servidor de desarrollo:**
+5. **Crear (o actualizar) el usuario administrador único (el autor):**
+   ```powershell
+   python -m app.modules.auth.cli --email tu@correo.com
+   ```
+
+6. **Iniciar el servidor de desarrollo:**
    ```powershell
    uvicorn app.main:app --reload
    ```
@@ -62,10 +70,11 @@ blog/
    - Sitemap XML: http://localhost:8000/sitemap.xml
    - Robots.txt: http://localhost:8000/robots.txt
    - Feed RSS: http://localhost:8000/rss.xml
-   - Documentación interactiva de la API (Swagger UI): http://localhost:8000/docs
+   - Documentación interactiva de la API (Swagger UI): http://localhost:8000/docs  
+     *(Usa `POST /api/auth/login` para obtener tu `access_token` y pégalo en el botón **Authorize** de Swagger)*
    - Estado del backend y base de datos: http://localhost:8000/api/health
 
-6. **Ejecutar las pruebas (sobre PostgreSQL `blog_test`):**
+7. **Ejecutar las pruebas (sobre PostgreSQL `blog_test`):**
    ```powershell
    pytest
    ```
@@ -84,8 +93,11 @@ Para activar los comentarios al final de cada artículo, completa en `backend\.e
 - `GISCUS_REPO`, `GISCUS_REPO_ID`, `GISCUS_CATEGORY`, `GISCUS_CATEGORY_ID`
 - Opcionales: `GISCUS_MAPPING` (`pathname`), `GISCUS_THEME` (`light`), `GISCUS_LANG` (`es`)
 
-### API JSON (Fase 1)
-- `GET /api/health` — Verifica conexión con PostgreSQL
+### API JSON (Fases 1 y 3 — todas requieren JWT Bearer excepto `/api/auth/login` y `/api/health`)
+- `GET /api/health` — Pública; verifica conexión con PostgreSQL
+- `POST /api/auth/login` — Pública con rate limiting; devuelve token JWT (`Bearer`)
+- `GET /api/auth/me` — Devuelve el usuario administrador autenticado
 - `GET/POST /api/categories`, `GET/PUT/PATCH/DELETE /api/categories/{id}`, `GET /api/categories/slug/{slug}`
 - `GET/POST /api/posts`, `GET/PUT/PATCH/DELETE /api/posts/{id}`, `GET /api/posts/slug/{slug}`
 - `POST /api/posts/{id}/publish` y `POST /api/posts/{id}/unpublish`
+- `GET/POST /api/media`, `DELETE /api/media/{id}` — Valida JPG/PNG/WebP, convierte a WebP y sube a Supabase Storage (o `/uploads` en local)

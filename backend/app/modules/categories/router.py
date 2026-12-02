@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.modules.auth.service import get_current_admin
 from app.modules.categories import service
 from app.modules.categories.schemas import (
     CategoryCreate,
@@ -9,7 +10,11 @@ from app.modules.categories.schemas import (
     CategoryUpdate,
 )
 
-router = APIRouter(prefix="/api/categories", tags=["categories"])
+router = APIRouter(
+    prefix="/api/categories",
+    tags=["categories"],
+    dependencies=[Depends(get_current_admin)],
+)
 
 
 @router.get("", response_model=list[CategoryRead])

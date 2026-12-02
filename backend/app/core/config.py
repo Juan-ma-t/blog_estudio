@@ -28,6 +28,21 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:3000,http://localhost:8080"
 
+    # Autenticación JWT y rate limiting de login (Fase 3)
+    jwt_secret_key: str = "cambiar-este-secreto-en-env-minimo-32-caracteres"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 1440  # 24 horas
+    login_rate_limit_attempts: int = 5
+    login_rate_limit_window_seconds: int = 300  # 5 minutos
+
+    # Supabase Storage y límites de subida de imágenes (Fase 3)
+    # Si SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY están vacíos, usa respaldo local en backend/uploads/
+    supabase_url: str = ""
+    supabase_service_role_key: str = ""
+    supabase_storage_bucket: str = "blog-media"
+    media_max_size_mb: int = 5
+    media_webp_quality: int = 85
+
     # Comentarios con Giscus (opcional: se activa automáticamente al completar los 4 campos)
     giscus_repo: str = ""
     giscus_repo_id: str = ""
@@ -53,6 +68,18 @@ class Settings(BaseSettings):
             and self.giscus_category.strip()
             and self.giscus_category_id.strip()
         )
+
+    @property
+    def supabase_storage_enabled(self) -> bool:
+        return bool(
+            self.supabase_url.strip()
+            and self.supabase_service_role_key.strip()
+            and self.supabase_storage_bucket.strip()
+        )
+
+    @property
+    def media_max_size_bytes(self) -> int:
+        return self.media_max_size_mb * 1024 * 1024
 
 
 @lru_cache

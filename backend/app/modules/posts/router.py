@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.modules.auth.service import get_current_admin
 from app.modules.posts import service
 from app.modules.posts.models import PostStatus
 from app.modules.posts.schemas import (
@@ -11,7 +12,11 @@ from app.modules.posts.schemas import (
     PostUpdate,
 )
 
-router = APIRouter(prefix="/api/posts", tags=["posts"])
+router = APIRouter(
+    prefix="/api/posts",
+    tags=["posts"],
+    dependencies=[Depends(get_current_admin)],
+)
 
 
 @router.get("", response_model=PostListResponse)

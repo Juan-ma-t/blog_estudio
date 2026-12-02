@@ -11,7 +11,10 @@ from starlette.types import Scope
 
 from app.core.config import get_settings
 from app.core.database import get_db
+from app.modules.auth.router import router as auth_router
 from app.modules.categories.router import router as categories_router
+from app.modules.media.router import router as media_router
+from app.modules.media.service import LOCAL_UPLOADS_DIR
 from app.modules.posts.router import router as posts_router
 from app.modules.seo.router import router as seo_router
 from app.web.routes import STATIC_DIR, render_not_found_page, router as web_router
@@ -34,7 +37,7 @@ settings = get_settings()
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.2.0",
+    version="0.3.0",
 )
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
@@ -61,6 +64,7 @@ async def custom_http_exception_handler(
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.detail},
+        headers=exc.headers,
     )
 
 
@@ -80,13 +84,21 @@ def health_check(db: Session = Depends(get_db)) -> dict[str, str]:
     }
 
 
+LOCAL_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount(
     "/static",
     CachedStaticFiles(directory=str(STATIC_DIR)),
     name="static",
 )
+app.mount(
+    "/uploads",
+    CachedStaticFiles(directory=str(LOCAL_UPLOADS_DIR)),
+    name="uploads",
+)
 
+app.include_router(auth_router)
 app.include_router(categories_router)
 app.include_router(posts_router)
+app.include_router(media_router)
 app.include_router(seo_router)
 app.include_router(web_router)

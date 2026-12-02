@@ -7,7 +7,9 @@ from app.core.config import get_settings
 from app.core.database import Base
 
 # Importar todos los modelos para que Base.metadata registre todas las tablas
+from app.modules.auth import models as auth_models  # noqa: F401
 from app.modules.categories import models as categories_models  # noqa: F401
+from app.modules.media import models as media_models  # noqa: F401
 from app.modules.posts import models as posts_models  # noqa: F401
 
 config = context.config
