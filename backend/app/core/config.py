@@ -20,10 +20,10 @@ class Settings(BaseSettings):
     site_url: str = "http://localhost:8000"
 
     database_url: str = (
-        "postgresql+psycopg://blog_user:blog_password@localhost:5432/blog_dev"
+        "postgresql+psycopg://blog_user:blog_password@localhost:5433/blog_dev"
     )
     test_database_url: str = (
-        "postgresql+psycopg://blog_user:blog_password@localhost:5432/blog_test"
+        "postgresql+psycopg://blog_user:blog_password@localhost:5433/blog_test"
     )
 
     cors_origins: str = "http://localhost:3000,http://localhost:8080"

@@ -69,6 +69,7 @@ def create_post(
     return service.create_post(db, payload)
 
 
+@router.put("/{post_id}", response_model=PostRead)
 @router.patch("/{post_id}", response_model=PostRead)
 def update_post(
     post_id: int,
@@ -76,6 +77,22 @@ def update_post(
     db: Session = Depends(get_db),
 ) -> PostRead:
     return service.update_post(db, post_id, payload)
+
+
+@router.post("/{post_id}/publish", response_model=PostRead)
+def publish_post(
+    post_id: int,
+    db: Session = Depends(get_db),
+) -> PostRead:
+    return service.publish_post(db, post_id)
+
+
+@router.post("/{post_id}/unpublish", response_model=PostRead)
+def unpublish_post(
+    post_id: int,
+    db: Session = Depends(get_db),
+) -> PostRead:
+    return service.unpublish_post(db, post_id)
 
 
 @router.delete("/{post_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -5,7 +5,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.utils import slugify
+from app.core.utils import calculate_reading_time_min, slugify
 from app.modules.categories.models import Category
 from app.modules.posts.models import Post, PostStatus
 from app.modules.posts.schemas import PostCreate, PostUpdate
@@ -17,6 +17,16 @@ def _ensure_category_exists(db: Session, category_id: int) -> None:
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Categoría con id {category_id} no encontrada.",
         )
+
+
+def _generate_unique_slug(db: Session, base_slug: str) -> str:
+    """Garantiza un slug único agregando sufijos -2, -3, ... si ya existe."""
+    candidate = base_slug
+    suffix = 2
+    while db.scalar(select(Post.id).where(Post.slug == candidate)) is not None:
+        candidate = f"{base_slug}-{suffix}"
+        suffix += 1
+    return candidate
 
 
 def list_posts(
@@ -50,7 +60,7 @@ def list_posts(
         pattern = f"%{search.strip()}%"
         search_filter = or_(
             Post.title.ilike(pattern),
-            Post.summary.ilike(pattern),
+            Post.excerpt.ilike(pattern),
         )
         stmt = stmt.where(search_filter)
         count_stmt = count_stmt.where(search_filter)
@@ -100,13 +110,22 @@ def get_post_by_slug(db: Session, slug: str) -> Post:
 
 
 def create_post(db: Session, payload: PostCreate) -> Post:
-    raw_slug = payload.slug if payload.slug is not None else payload.title
+    is_custom_slug = payload.slug is not None
+    raw_slug = payload.slug if is_custom_slug else payload.title
     normalized_slug = slugify(raw_slug)
     if not normalized_slug:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="No se pudo generar un slug válido para el post.",
         )
+
+    # Si el slug se autogenera desde el título, garantizamos unicidad (-2, -3...).
+    # Si el usuario envió un slug manual repetido, la restricción UNIQUE devolverá 409.
+    final_slug = (
+        normalized_slug
+        if is_custom_slug
+        else _generate_unique_slug(db, normalized_slug)
+    )
 
     if payload.category_id is not None:
         _ensure_category_exists(db, payload.category_id)
@@ -117,10 +136,13 @@ def create_post(db: Session, payload: PostCreate) -> Post:
 
     post = Post(
         title=payload.title,
-        slug=normalized_slug,
-        summary=payload.summary,
-        content=payload.content,
+        slug=final_slug,
+        excerpt=payload.excerpt,
+        content_md=payload.content_md,
+        cover_image_url=payload.cover_image_url,
+        cover_image_alt=payload.cover_image_alt,
         status=payload.status.value,
+        reading_time_min=calculate_reading_time_min(payload.content_md),
         meta_title=payload.meta_title,
         meta_description=payload.meta_description,
         published_at=published_at,
@@ -164,16 +186,23 @@ def update_post(db: Session, post_id: int, payload: PostUpdate) -> Post:
             )
         post.slug = normalized_slug
 
-    if "summary" in updates:
-        post.summary = updates["summary"]
+    if "excerpt" in updates:
+        post.excerpt = updates["excerpt"]
 
-    if "content" in updates:
-        if updates["content"] is None:
+    if "content_md" in updates:
+        if updates["content_md"] is None:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="El contenido del post no puede ser nulo.",
             )
-        post.content = updates["content"]
+        post.content_md = updates["content_md"]
+        post.reading_time_min = calculate_reading_time_min(post.content_md)
+
+    if "cover_image_url" in updates:
+        post.cover_image_url = updates["cover_image_url"]
+
+    if "cover_image_alt" in updates:
+        post.cover_image_alt = updates["cover_image_alt"]
 
     if "meta_title" in updates:
         post.meta_title = updates["meta_title"]
@@ -213,6 +242,25 @@ def update_post(db: Session, post_id: int, payload: PostUpdate) -> Post:
             status_code=status.HTTP_409_CONFLICT,
             detail="Ya existe un post con ese slug.",
         ) from None
+    return get_post_by_id(db, post.id)
+
+
+def publish_post(db: Session, post_id: int) -> Post:
+    """Publica un post y fija published_at si todavía no tenía fecha de publicación."""
+    post = get_post_by_id(db, post_id)
+    post.status = PostStatus.PUBLISHED.value
+    if post.published_at is None:
+        post.published_at = datetime.now(timezone.utc)
+    db.commit()
+    return get_post_by_id(db, post.id)
+
+
+def unpublish_post(db: Session, post_id: int) -> Post:
+    """Devuelve un post al estado borrador (draft)."""
+    post = get_post_by_id(db, post_id)
+    post.status = PostStatus.DRAFT.value
+    post.published_at = None
+    db.commit()
     return get_post_by_id(db, post.id)
 
 

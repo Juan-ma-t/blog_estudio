@@ -15,8 +15,10 @@ class CategorySummary(BaseModel):
 
 class PostBase(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
-    summary: str | None = Field(default=None, max_length=500)
-    content: str = Field(default="")
+    excerpt: str | None = Field(default=None, max_length=500)
+    content_md: str = Field(default="")
+    cover_image_url: str | None = Field(default=None, max_length=2048)
+    cover_image_alt: str | None = Field(default=None, max_length=300)
     status: PostStatus = Field(default=PostStatus.DRAFT)
     meta_title: str | None = Field(default=None, max_length=200)
     meta_description: str | None = Field(default=None, max_length=320)
@@ -39,8 +41,10 @@ class PostCreate(PostBase):
 class PostUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     slug: str | None = Field(default=None, min_length=1, max_length=220)
-    summary: str | None = Field(default=None, max_length=500)
-    content: str | None = Field(default=None)
+    excerpt: str | None = Field(default=None, max_length=500)
+    content_md: str | None = Field(default=None)
+    cover_image_url: str | None = Field(default=None, max_length=2048)
+    cover_image_alt: str | None = Field(default=None, max_length=300)
     status: PostStatus | None = Field(default=None)
     meta_title: str | None = Field(default=None, max_length=200)
     meta_description: str | None = Field(default=None, max_length=320)
@@ -64,9 +68,12 @@ class PostRead(BaseModel):
     id: int
     title: str
     slug: str
-    summary: str | None
-    content: str
+    excerpt: str | None
+    content_md: str
+    cover_image_url: str | None
+    cover_image_alt: str | None
     status: PostStatus
+    reading_time_min: int
     meta_title: str | None
     meta_description: str | None
     published_at: datetime | None

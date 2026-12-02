@@ -7,18 +7,26 @@ def _create_category(client: TestClient, name: str = "Python") -> dict:
     return resp.json()
 
 
-def test_create_draft_post_generates_slug(client: TestClient) -> None:
+def test_create_draft_post_generates_slug_and_reading_time(
+    client: TestClient,
+) -> None:
     response = client.post(
         "/api/posts",
         json={
             "title": "Introducción a FastAPI y SQLAlchemy 2.0",
-            "summary": "Guía paso a paso.",
-            "content": "# Contenido en Markdown",
+            "excerpt": "Guía paso a paso.",
+            "content_md": "# Contenido en Markdown\n\n" + ("palabra " * 450),
+            "cover_image_url": "https://cdn.example.com/fastapi.webp",
+            "cover_image_alt": "Diagrama de arquitectura FastAPI",
         },
     )
     assert response.status_code == 201
     data = response.json()
     assert data["slug"] == "introduccion-a-fastapi-y-sqlalchemy-2-0"
+    assert data["excerpt"] == "Guía paso a paso."
+    assert data["cover_image_url"] == "https://cdn.example.com/fastapi.webp"
+    assert data["cover_image_alt"] == "Diagrama de arquitectura FastAPI"
+    assert data["reading_time_min"] == 3
     assert data["status"] == "draft"
     assert data["published_at"] is None
     assert data["category_id"] is None
@@ -34,7 +42,7 @@ def test_create_published_post_sets_published_at_and_category(
         "/api/posts",
         json={
             "title": "Índices en PostgreSQL",
-            "content": "Cómo acelerar consultas con índices parciales.",
+            "content_md": "Cómo acelerar consultas con índices parciales.",
             "status": "published",
             "meta_title": "Índices en PostgreSQL | Blog de Estudios",
             "meta_description": "Guía práctica de índices B-tree y parciales.",
@@ -45,6 +53,7 @@ def test_create_published_post_sets_published_at_and_category(
     data = response.json()
     assert data["status"] == "published"
     assert data["published_at"] is not None
+    assert data["reading_time_min"] == 1
     assert data["category_id"] == category["id"]
     assert data["category"] == {
         "id": category["id"],
@@ -53,26 +62,40 @@ def test_create_published_post_sets_published_at_and_category(
     }
 
 
-def test_create_post_duplicate_slug_and_invalid_category(
+def test_create_post_unique_auto_slug_duplicate_custom_slug_and_invalid_category(
     client: TestClient,
 ) -> None:
     first = client.post(
         "/api/posts",
-        json={"title": "Mi Primer Artículo", "content": "Texto"},
+        json={"title": "Mi Primer Artículo", "content_md": "Texto"},
     )
     assert first.status_code == 201
+    assert first.json()["slug"] == "mi-primer-articulo"
 
-    dup = client.post(
+    # Al repetir el título sin enviar slug manual, se garantiza unicidad automática
+    second = client.post(
         "/api/posts",
-        json={"title": "Mi Primer Artículo", "content": "Otro texto"},
+        json={"title": "Mi Primer Artículo", "content_md": "Otro texto"},
     )
-    assert dup.status_code == 409
+    assert second.status_code == 201
+    assert second.json()["slug"] == "mi-primer-articulo-2"
+
+    # Si se fuerza un slug manual duplicado, responde 409 Conflict
+    dup_custom = client.post(
+        "/api/posts",
+        json={
+            "title": "Otro Título",
+            "slug": "mi-primer-articulo",
+            "content_md": "Otro texto",
+        },
+    )
+    assert dup_custom.status_code == 409
 
     bad_cat = client.post(
         "/api/posts",
         json={
             "title": "Post con categoría inexistente",
-            "content": "Texto",
+            "content_md": "Texto",
             "category_id": 9999,
         },
     )
@@ -87,8 +110,8 @@ def test_list_posts_filters_and_pagination(client: TestClient) -> None:
         "/api/posts",
         json={
             "title": "Decoradores en Python",
-            "summary": "Funciones de orden superior",
-            "content": "Detalle",
+            "excerpt": "Funciones de orden superior",
+            "content_md": "Detalle",
             "status": "published",
             "category_id": cat_python["id"],
         },
@@ -97,8 +120,8 @@ def test_list_posts_filters_and_pagination(client: TestClient) -> None:
         "/api/posts",
         json={
             "title": "Borrador de Asyncio",
-            "summary": "Concurrencia",
-            "content": "Detalle",
+            "excerpt": "Concurrencia",
+            "content_md": "Detalle",
             "status": "draft",
             "category_id": cat_python["id"],
         },
@@ -107,8 +130,8 @@ def test_list_posts_filters_and_pagination(client: TestClient) -> None:
         "/api/posts",
         json={
             "title": "Consultas Window en SQL",
-            "summary": "Analítica con PostgreSQL",
-            "content": "Detalle",
+            "excerpt": "Analítica con PostgreSQL",
+            "content_md": "Detalle",
             "status": "published",
             "category_id": cat_sql["id"],
         },
@@ -138,17 +161,18 @@ def test_list_posts_filters_and_pagination(client: TestClient) -> None:
     assert len(page.json()["items"]) == 1
 
 
-def test_get_update_and_delete_post(client: TestClient) -> None:
+def test_get_update_publish_unpublish_and_delete_post(client: TestClient) -> None:
     cat = _create_category(client, "Algoritmos")
     created = client.post(
         "/api/posts",
         json={
             "title": "Búsqueda Binaria",
-            "content": "Complejidad O(log n)",
+            "content_md": "Complejidad O(log n)",
             "category_id": cat["id"],
         },
     ).json()
     assert created["published_at"] is None
+    assert created["reading_time_min"] == 1
 
     by_id = client.get(f"/api/posts/{created['id']}")
     assert by_id.status_code == 200
@@ -158,14 +182,28 @@ def test_get_update_and_delete_post(client: TestClient) -> None:
     assert by_slug.status_code == 200
     assert by_slug.json()["id"] == created["id"]
 
-    published = client.patch(
+    # PUT actualiza contenido y recalcula reading_time_min
+    updated = client.put(
         f"/api/posts/{created['id']}",
-        json={"status": "published", "summary": "Resumen actualizado"},
+        json={
+            "excerpt": "Resumen actualizado",
+            "content_md": "palabra " * 250,
+        },
     )
+    assert updated.status_code == 200
+    assert updated.json()["excerpt"] == "Resumen actualizado"
+    assert updated.json()["reading_time_min"] == 2
+
+    # Endpoints dedicados de publicación y despublicación
+    published = client.post(f"/api/posts/{created['id']}/publish")
     assert published.status_code == 200
     assert published.json()["status"] == "published"
     assert published.json()["published_at"] is not None
-    assert published.json()["summary"] == "Resumen actualizado"
+
+    unpublished = client.post(f"/api/posts/{created['id']}/unpublish")
+    assert unpublished.status_code == 200
+    assert unpublished.json()["status"] == "draft"
+    assert unpublished.json()["published_at"] is None
 
     deleted = client.delete(f"/api/posts/{created['id']}")
     assert deleted.status_code == 204
@@ -180,7 +218,7 @@ def test_delete_category_preserves_posts_with_null_category(
         "/api/posts",
         json={
             "title": "Derivadas Parciales",
-            "content": "Apuntes",
+            "content_md": "Apuntes",
             "category_id": cat["id"],
         },
     ).json()

@@ -49,6 +49,7 @@ def create_category(
     return service.create_category(db, payload)
 
 
+@router.put("/{category_id}", response_model=CategoryRead)
 @router.patch("/{category_id}", response_model=CategoryRead)
 def update_category(
     category_id: int,

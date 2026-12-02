@@ -73,7 +73,7 @@ def test_list_and_get_categories(client: TestClient) -> None:
 def test_update_and_delete_category(client: TestClient) -> None:
     cat = client.post("/api/categories", json={"name": "Biología"}).json()
 
-    updated = client.patch(
+    updated = client.put(
         f"/api/categories/{cat['id']}",
         json={
             "name": "Biología Celular",

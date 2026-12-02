@@ -28,7 +28,7 @@ blog/
 
 ## Cómo levantar el proyecto en local (Fase 1)
 
-1. **Levantar PostgreSQL local (crea `blog_dev` y `blog_test`):**
+1. **Levantar PostgreSQL local en el puerto `5433` (crea `blog_dev` y `blog_test`):**
    ```powershell
    docker compose up -d
    ```
@@ -56,9 +56,19 @@ blog/
    ```powershell
    uvicorn app.main:app --reload
    ```
-   - Documentación interactiva (Swagger): http://localhost:8000/docs
+   - Documentación interactiva (Swagger UI): http://localhost:8000/docs
+   - Estado del backend y base de datos: http://localhost:8000/api/health
+   - Categorías: http://localhost:8000/api/categories
+   - Artículos: http://localhost:8000/api/posts
 
 6. **Ejecutar las pruebas (sobre PostgreSQL `blog_test`):**
    ```powershell
    pytest
    ```
+
+## Endpoints disponibles (Fase 1)
+
+- `GET /api/health` — Verifica conexión con PostgreSQL
+- `GET/POST /api/categories`, `GET/PUT/PATCH/DELETE /api/categories/{id}`, `GET /api/categories/slug/{slug}`
+- `GET/POST /api/posts`, `GET/PUT/PATCH/DELETE /api/posts/{id}`, `GET /api/posts/slug/{slug}`
+- `POST /api/posts/{id}/publish` y `POST /api/posts/{id}/unpublish`

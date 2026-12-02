@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: blog_password
       POSTGRES_DB: blog_dev
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - blog_pgdata:/var/lib/postgresql/data
       - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
