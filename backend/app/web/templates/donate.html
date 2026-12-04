@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block extra_head %}
+<script type="application/ld+json">{{ breadcrumb_json_ld | safe }}</script>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumbs" aria-label="Ruta de navegación">
+  <ol>
+    <li><a href="/">Inicio</a></li>
+    <li aria-current="page">Donar</li>
+  </ol>
+</nav>
+
+<article class="article-shell">
+  <header class="article-header">
+    <h1>Apoyar el proyecto</h1>
+    <p class="article-lead">
+      Todo el contenido del {{ site_name }} es abierto, gratuito y sin publicidad invasiva.
+      Si estos apuntes de física, programación o ingeniería te ahorraron tiempo, puedes apoyar su continuidad.
+    </p>
+  </header>
+
+  <section class="prose" aria-labelledby="para-que-heading">
+    <h2 id="para-que-heading">¿En qué se usa cada aporte?</h2>
+    <ul>
+      <li><strong>Infraestructura y dominio:</strong> mantener el servidor, la base de datos y el dominio propio activos y rápidos.</li>
+      <li><strong>Tiempo de documentación:</strong> redactar guías claras con ejemplos de código verificados, gráficos y demostraciones paso a paso.</li>
+      <li><strong>Acceso libre:</strong> conservar todos los artículos abiertos para cualquier estudiante sin muros de pago.</li>
+    </ul>
+  </section>
+
+  <section class="donate-actions" aria-labelledby="canales-heading">
+    <h2 id="canales-heading">Canales de apoyo</h2>
+    {% if donation_links %}
+    <div class="donate-grid">
+      {% for link in donation_links %}
+      <div class="donate-card">
+        <h3>{{ link.label }}</h3>
+        <p>{{ link.description }}</p>
+        <a
+          class="btn btn-primary"
+          href="{{ link.url }}"
+          target="_blank"
+          rel="noopener noreferrer"
+        >{{ link.label }} &rarr;</a>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="text-align: left;">
+      <p style="margin: 0;">
+        Los enlaces directos a <strong>Ko-fi</strong> y <strong>Buy Me a Coffee</strong> se habilitarán muy pronto.
+        Mientras tanto, la mejor forma de apoyar el blog es compartir los artículos con alguien a quien le sirvan.
+      </p>
+    </div>
+    {% endif %}
+  </section>
+</article>
+{% endblock %}

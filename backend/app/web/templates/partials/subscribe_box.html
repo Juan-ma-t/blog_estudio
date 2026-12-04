@@ -1,0 +1,35 @@
+<section class="subscribe-card" id="suscripcion" aria-labelledby="suscripcion-heading">
+  <h2 id="suscripcion-heading">Recibe nuevos apuntes</h2>
+  <p>
+    Deja tu correo para enterarte cuando se publiquen nuevos artículos de estudio.
+    Sin spam — el envío de boletines se activará próximamente.
+  </p>
+
+  {% if sub_status == 'ok' %}
+  <p class="form-feedback form-feedback-ok" role="status">
+    ¡Gracias por suscribirte! Tu correo quedó registrado.
+  </p>
+  {% elif sub_status == 'exists' %}
+  <p class="form-feedback form-feedback-info" role="status">
+    Ese correo ya estaba registrado en la lista.
+  </p>
+  {% elif sub_status == 'invalid' %}
+  <p class="form-feedback form-feedback-error" role="alert">
+    Por favor ingresa un correo electrónico válido.
+  </p>
+  {% endif %}
+
+  <form class="subscribe-form" method="post" action="/suscribirse">
+    <input type="hidden" name="next_url" value="{{ subscribe_next_url }}">
+    <label class="sr-only" for="subscribe-email">Correo electrónico</label>
+    <input
+      id="subscribe-email"
+      type="email"
+      name="email"
+      required
+      autocomplete="email"
+      placeholder="tu@correo.com"
+    >
+    <button class="btn btn-primary" type="submit">Suscribirme</button>
+  </form>
+</section>

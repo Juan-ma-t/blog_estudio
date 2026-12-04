@@ -17,6 +17,7 @@ from app.modules.auth.service import upsert_single_admin
 from app.modules.categories import models as categories_models  # noqa: F401
 from app.modules.media import models as media_models  # noqa: F401
 from app.modules.posts import models as posts_models  # noqa: F401
+from app.modules.subscribers import models as subscribers_models  # noqa: F401
 
 TEST_ADMIN_EMAIL = "autor@blog.local"
 TEST_ADMIN_PASSWORD = "PasswordSegura123!"
@@ -64,7 +65,7 @@ def _cleanup_test_state(db_engine: Engine) -> None:
     with db_engine.begin() as conn:
         conn.execute(
             text(
-                "TRUNCATE TABLE media, admin_users, post_slug_redirects, "
+                "TRUNCATE TABLE subscribers, media, admin_users, post_slug_redirects, "
                 "posts, categories RESTART IDENTITY CASCADE"
             )
         )

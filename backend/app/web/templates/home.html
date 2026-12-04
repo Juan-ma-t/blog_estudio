@@ -7,6 +7,10 @@
     Cuaderno público de estudio sobre física, programación, análisis de datos e ingeniería.
     Cada artículo forma parte de mi proceso de aprendizaje y documentación técnica.
   </p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="/blog">Explorar artículos</a>
+    <a class="btn" href="/donar">Apoyar el proyecto</a>
+  </div>
 </section>
 
 {% if categories %}
@@ -60,4 +64,6 @@
   </div>
   {% endif %}
 </section>
+
+{% include "partials/subscribe_box.html" %}
 {% endblock %}

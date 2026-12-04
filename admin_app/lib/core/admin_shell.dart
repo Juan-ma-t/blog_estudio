@@ -7,6 +7,8 @@ import '../features/media/media_library_screen.dart';
 import '../features/media/media_view_model.dart';
 import '../features/posts/posts_list_screen.dart';
 import '../features/posts/posts_view_model.dart';
+import '../features/subscribers/subscribers_screen.dart';
+import '../features/subscribers/subscribers_view_model.dart';
 
 /// Contenedor responsive principal: NavigationRail en web/escritorio, NavigationBar en móvil.
 class AdminShell extends StatefulWidget {
@@ -16,12 +18,14 @@ class AdminShell extends StatefulWidget {
     required this.postsViewModel,
     required this.categoriesViewModel,
     required this.mediaViewModel,
+    required this.subscribersViewModel,
   });
 
   final AuthViewModel authViewModel;
   final PostsViewModel postsViewModel;
   final CategoriesViewModel categoriesViewModel;
   final MediaViewModel mediaViewModel;
+  final SubscribersViewModel subscribersViewModel;
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -30,7 +34,12 @@ class AdminShell extends StatefulWidget {
 class _AdminShellState extends State<AdminShell> {
   int _selectedIndex = 0;
 
-  static const _titles = ['Entradas', 'Categorías', 'Imágenes'];
+  static const _titles = [
+    'Entradas',
+    'Categorías',
+    'Imágenes',
+    'Suscriptores',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +51,7 @@ class _AdminShellState extends State<AdminShell> {
       ),
       CategoriesScreen(viewModel: widget.categoriesViewModel),
       MediaLibraryScreen(viewModel: widget.mediaViewModel),
+      SubscribersScreen(viewModel: widget.subscribersViewModel),
     ];
 
     return LayoutBuilder(
@@ -98,6 +108,11 @@ class _AdminShellState extends State<AdminShell> {
                       selectedIcon: Icon(Icons.photo_library),
                       label: Text('Imágenes'),
                     ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.mail_outline),
+                      selectedIcon: Icon(Icons.mail),
+                      label: Text('Suscriptores'),
+                    ),
                   ],
                 ),
                 const VerticalDivider(width: 1),
@@ -132,6 +147,11 @@ class _AdminShellState extends State<AdminShell> {
                       icon: Icon(Icons.photo_library_outlined),
                       selectedIcon: Icon(Icons.photo_library),
                       label: 'Imágenes',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.mail_outline),
+                      selectedIcon: Icon(Icons.mail),
+                      label: 'Suscriptores',
                     ),
                   ],
                 ),

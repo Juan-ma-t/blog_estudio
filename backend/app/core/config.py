@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     media_max_size_mb: int = 5
     media_webp_quality: int = 85
 
+    # Donaciones externas (Fase 5 — dejar vacías si todavía no tienes enlace)
+    donation_kofi_url: str = ""
+    donation_buymeacoffee_url: str = ""
+
     # Comentarios con Giscus (opcional: se activa automáticamente al completar los 4 campos)
     giscus_repo: str = ""
     giscus_repo_id: str = ""

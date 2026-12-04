@@ -92,6 +92,13 @@ void main() {
           headers: {'content-type': 'application/json; charset=utf-8'},
         );
       }
+      if (request.url.path == '/api/subscribers') {
+        return http.Response(
+          jsonEncode({'items': [], 'total': 0, 'skip': 0, 'limit': 100}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
       return http.Response('Not found', 404);
     });
 
@@ -192,6 +199,25 @@ void main() {
           headers: {'content-type': 'application/json; charset=utf-8'},
         );
       }
+      if (request.url.path == '/api/subscribers') {
+        return http.Response(
+          jsonEncode({
+            'items': [
+              {
+                'id': 1,
+                'email': 'lector@estudios.dev',
+                'confirmed': false,
+                'created_at': '2026-12-04T06:00:00Z',
+              },
+            ],
+            'total': 1,
+            'skip': 0,
+            'limit': 100,
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
       if (request.url.path == '/api/posts' && request.method == 'GET') {
         return http.Response(
           jsonEncode({
@@ -267,6 +293,12 @@ void main() {
     expect(createdPayload!['title'], equals('Energía Potencial'));
     expect(createdPayload!['status'], equals('published'));
     expect(find.text('Energía Potencial'), findsOneWidget);
+
+    // Navegar a la pestaña Suscriptores (solo lectura) muestra los registros
+    await tester.tap(find.text('Suscriptores'));
+    await tester.pumpAndSettle();
+    expect(find.text('lector@estudios.dev'), findsOneWidget);
+    expect(find.text('Pendiente'), findsOneWidget);
   });
 
   test('MediaItem deserializa JSON y expone enlace Markdown', () {

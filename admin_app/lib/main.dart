@@ -16,6 +16,8 @@ import 'features/media/media_repository.dart';
 import 'features/media/media_view_model.dart';
 import 'features/posts/posts_repository.dart';
 import 'features/posts/posts_view_model.dart';
+import 'features/subscribers/subscribers_repository.dart';
+import 'features/subscribers/subscribers_view_model.dart';
 
 void main() {
   runApp(const BlogAdminApp());
@@ -44,6 +46,7 @@ class _BlogAdminAppState extends State<BlogAdminApp> {
   late final PostsViewModel _postsViewModel;
   late final CategoriesViewModel _categoriesViewModel;
   late final MediaViewModel _mediaViewModel;
+  late final SubscribersViewModel _subscribersViewModel;
 
   @override
   void initState() {
@@ -71,6 +74,9 @@ class _BlogAdminAppState extends State<BlogAdminApp> {
     _mediaViewModel = MediaViewModel(
       repository: MediaRepository(apiClient: _apiClient),
     );
+    _subscribersViewModel = SubscribersViewModel(
+      repository: SubscribersRepository(apiClient: _apiClient),
+    );
 
     _authViewModel.checkSession();
   }
@@ -89,6 +95,7 @@ class _BlogAdminAppState extends State<BlogAdminApp> {
     _postsViewModel.dispose();
     _categoriesViewModel.dispose();
     _mediaViewModel.dispose();
+    _subscribersViewModel.dispose();
     super.dispose();
   }
 
@@ -113,6 +120,7 @@ class _BlogAdminAppState extends State<BlogAdminApp> {
                 postsViewModel: _postsViewModel,
                 categoriesViewModel: _categoriesViewModel,
                 mediaViewModel: _mediaViewModel,
+                subscribersViewModel: _subscribersViewModel,
               ),
           };
         },

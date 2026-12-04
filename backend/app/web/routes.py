@@ -49,13 +49,16 @@ def _format_date_es(value: datetime | None) -> str:
     return f"{value.day} de {_MESES_ES[value.month - 1]} de {value.year}"
 
 
-def _truncate_meta(text: str, max_length: int) -> str:
+def truncate_meta(text: str, max_length: int) -> str:
     """Recorta textos SEO respetando palabras completas dentro del límite recomendado."""
     cleaned = " ".join(text.split())
     if len(cleaned) <= max_length:
         return cleaned
     clipped = cleaned[: max_length - 1].rsplit(" ", 1)[0].rstrip(" ,;:-")
     return f"{clipped}…"
+
+
+_truncate_meta = truncate_meta
 
 
 @dataclass(frozen=True)
@@ -77,7 +80,7 @@ templates.env.filters["format_date_es"] = _format_date_es
 router = APIRouter(include_in_schema=False)
 
 
-def _base_context(
+def base_context(
     *,
     seo: SeoMeta,
     active_nav: str = "",
@@ -90,6 +93,9 @@ def _base_context(
         "active_nav": active_nav,
         "seo": seo,
     }
+
+
+_base_context = base_context
 
 
 def render_not_found_page(request: Request) -> HTMLResponse:
@@ -129,6 +135,8 @@ def home_page(
         **_base_context(seo=seo, active_nav="home"),
         "posts": latest_posts,
         "categories": categories,
+        "sub_status": request.query_params.get("sub"),
+        "subscribe_next_url": "/",
     }
     return templates.TemplateResponse(
         request=request,
@@ -288,6 +296,8 @@ def post_detail_page(
         "article_json_ld": article_json_ld,
         "breadcrumb_json_ld": breadcrumb_json_ld,
         "giscus": giscus_config,
+        "sub_status": request.query_params.get("sub"),
+        "subscribe_next_url": f"/blog/{post.slug}",
     }
     return templates.TemplateResponse(
         request=request,

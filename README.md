@@ -9,17 +9,17 @@ blog/
 ├── backend/                  # API (/api) + sitio público SSR (FastAPI + Jinja2)
 │   ├── app/
 │   │   ├── core/             # Configuración, base de datos, utilidades
-│   │   ├── modules/          # Módulos independientes (categories, posts, seo, ...)
+│   │   ├── modules/          # Módulos independientes (auth, categories, posts, media, subscribers, donations, seo)
 │   │   ├── web/              # Rutas HTML públicas, Markdown+Pygments+KaTeX, templates, CSS
 │   │   └── tests/            # Pruebas automatizadas con pytest
 │   ├── alembic/              # Migraciones de base de datos
 │   ├── pyproject.toml
 │   ├── requirements.txt
 │   └── .env.example
-├── admin_app/                # Panel de administración Flutter Web y móvil (Fase 4)
+├── admin_app/                # Panel de administración Flutter Web y móvil (Fases 4 y 5)
 │   └── lib/
 │       ├── core/             # Cliente HTTP + JWT, tema Material 3, shell responsive
-│       └── features/         # auth, posts (lista + editor Markdown), categories, media
+│       └── features/         # auth, posts (lista + editor Markdown), categories, media, subscribers
 ├── docker/                   # Scripts de inicialización para Docker
 └── docker-compose.yml        # PostgreSQL 16 local para desarrollo y pytest
 ```
@@ -104,11 +104,13 @@ flutter run -d web-server --web-port 8080
 
 ## Rutas disponibles
 
-### Sitio público y SEO (Fase 2)
-- `GET /` — Página de inicio con últimas entradas y categorías
+### Sitio público y SEO (Fases 2 y 5)
+- `GET /` — Página de inicio con últimas entradas, categorías, enlace a donaciones y formulario de suscripción
 - `GET /blog` — Listado paginado de artículos publicados
-- `GET /blog/{slug}` — Artículo individual (Markdown + Pygments + KaTeX condicional, TOC, JSON-LD, comentarios Giscus con carga diferida, 301 si cambia el slug, 404 para borradores)
+- `GET /blog/{slug}` — Artículo individual (Markdown + Pygments + KaTeX condicional, TOC, JSON-LD, comentarios Giscus con carga diferida, formulario de suscripción, 301 si cambia el slug, 404 para borradores)
 - `GET /categoria/{slug}` — Artículos publicados por categoría
+- `GET /donar` — Página de donaciones (enlaces externos Ko-fi / Buy Me a Coffee desde `.env`)
+- `POST /suscribirse` — Guarda correos sin duplicados en `subscribers` (sin envío de correos todavía)
 - `GET /sitemap.xml`, `GET /robots.txt`, `GET /rss.xml`
 
 #### Comentarios con Giscus (opcional)
@@ -116,7 +118,7 @@ Para activar los comentarios al final de cada artículo, completa en `backend\.e
 - `GISCUS_REPO`, `GISCUS_REPO_ID`, `GISCUS_CATEGORY`, `GISCUS_CATEGORY_ID`
 - Opcionales: `GISCUS_MAPPING` (`pathname`), `GISCUS_THEME` (`light`), `GISCUS_LANG` (`es`)
 
-### API JSON (Fases 1 y 3 — todas requieren JWT Bearer excepto `/api/auth/login` y `/api/health`)
+### API JSON (Fases 1, 3 y 5 — todas requieren JWT Bearer excepto `/api/auth/login` y `/api/health`)
 - `GET /api/health` — Pública; verifica conexión con PostgreSQL
 - `POST /api/auth/login` — Pública con rate limiting; devuelve token JWT (`Bearer`)
 - `GET /api/auth/me` — Devuelve el usuario administrador autenticado
@@ -124,3 +126,4 @@ Para activar los comentarios al final de cada artículo, completa en `backend\.e
 - `GET/POST /api/posts`, `GET/PUT/PATCH/DELETE /api/posts/{id}`, `GET /api/posts/slug/{slug}`
 - `POST /api/posts/{id}/publish` y `POST /api/posts/{id}/unpublish`
 - `GET/POST /api/media`, `DELETE /api/media/{id}` — Valida JPG/PNG/WebP, convierte a WebP y sube a Supabase Storage (o `/uploads` en local)
+- `GET /api/subscribers` — Lista paginada de suscriptores (solo lectura en el panel Flutter)
