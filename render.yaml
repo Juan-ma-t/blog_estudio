@@ -16,13 +16,13 @@ services:
       - key: APP_ENV
         value: production
       - key: SITE_URL
-        sync: false # Ej. https://tu-dominio.com (sin barra final)
+        value: "" # Vacío usa automáticamente RENDER_EXTERNAL_URL; con dominio propio pon https://tu-dominio.com
       - key: ADMIN_PANEL_URL
-        sync: false # Ej. https://admin.tu-dominio.com (acceso directo al panel Flutter)
+        value: "" # Pon aquí la URL de Cloudflare Pages / Netlify al desplegar Flutter Web
       - key: DATABASE_URL
         sync: false # URI de Supabase Session Pooler: postgresql+psycopg://...?sslmode=require
       - key: CORS_ORIGINS
-        sync: false # Ej. https://admin.tu-dominio.com (URL donde despliegues Flutter Web)
+        value: "" # Pon aquí la URL de tu panel Flutter Web (sin barra al final)
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: JWT_EXPIRE_MINUTES
@@ -40,17 +40,17 @@ services:
       - key: MEDIA_MAX_SIZE_MB
         value: "5"
       - key: DONATION_KOFI_URL
-        sync: false # Opcional: https://ko-fi.com/tu-usuario
+        value: "" # Opcional (también configurable desde el panel Flutter)
       - key: DONATION_BUYMEACOFFEE_URL
-        sync: false # Opcional: https://buymeacoffee.com/tu-usuario
+        value: "" # Opcional (también configurable desde el panel Flutter)
       - key: GISCUS_REPO
-        sync: false # Opcional: usuario/repo
+        value: "" # Opcional: usuario/repo
       - key: GISCUS_REPO_ID
-        sync: false
+        value: ""
       - key: GISCUS_CATEGORY
-        sync: false
+        value: ""
       - key: GISCUS_CATEGORY_ID
-        sync: false
+        value: ""
       - key: GISCUS_MAPPING
         value: pathname
       - key: GISCUS_THEME

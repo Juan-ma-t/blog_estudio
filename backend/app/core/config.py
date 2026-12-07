@@ -1,6 +1,8 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -56,6 +58,16 @@ class Settings(BaseSettings):
     giscus_mapping: str = "pathname"
     giscus_theme: str = "light"
     giscus_lang: str = "es"
+
+    @model_validator(mode="after")
+    def _resolve_site_url(self) -> "Settings":
+        """Si SITE_URL está vacío en Render, usa automáticamente RENDER_EXTERNAL_URL."""
+        if not self.site_url.strip():
+            render_url = os.environ.get("RENDER_EXTERNAL_URL", "").strip()
+            self.site_url = render_url.rstrip("/") if render_url else "http://localhost:8000"
+        else:
+            self.site_url = self.site_url.strip().rstrip("/")
+        return self
 
     @property
     def cors_origins_list(self) -> list[str]:
