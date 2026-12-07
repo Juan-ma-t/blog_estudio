@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:admin_app/core/token_storage.dart';
 import 'package:admin_app/features/media/media_model.dart';
+import 'package:admin_app/features/posts/markdown_latex_preview.dart';
 import 'package:admin_app/main.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -458,6 +460,25 @@ void main() {
     expect(find.text('Usuarios'), findsNothing);
     expect(find.text('Donaciones'), findsNothing);
     expect(find.text('Suscriptores'), findsNothing);
+  });
+
+  testWidgets('MarkdownLatexPreview renderiza fórmulas en línea y en bloque', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: MarkdownLatexPreview(
+            data: 'La energía es \$E = mc^2\$ en física.\n\n'
+                '\$\$\n\\int_0^1 x^2 \\, dx = \\frac{1}{3}\n\$\$',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Math), findsNWidgets(2));
+    expect(find.textContaining(r'$E = mc^2$'), findsNothing);
   });
 
   test('MediaItem deserializa JSON y expone enlace Markdown', () {

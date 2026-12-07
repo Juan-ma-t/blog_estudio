@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
 import '../../core/api_client.dart';
 import '../categories/categories_view_model.dart';
 import '../media/media_library_screen.dart';
 import '../media/media_model.dart';
 import '../media/media_view_model.dart';
+import 'markdown_latex_preview.dart';
 import 'post_models.dart';
 import 'posts_view_model.dart';
 
@@ -419,6 +419,12 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
                                   _insertMarkdownSnippet(r'$E = mc^2$'),
                             ),
                             ActionChip(
+                              label: const Text('Bloque \$\$'),
+                              onPressed: () => _insertMarkdownSnippet(
+                                '\n\$\$\n\\int_0^1 x^2 \\, dx = \\frac{1}{3}\n\$\$\n',
+                              ),
+                            ),
+                            ActionChip(
                               avatar: const Icon(Icons.image_outlined, size: 16),
                               label: const Text('Insertar imagen'),
                               onPressed: _insertImageIntoMarkdown,
@@ -513,11 +519,7 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
               ),
             );
           }
-          return Markdown(
-            data: value.text,
-            padding: const EdgeInsets.all(16),
-            selectable: true,
-          );
+          return MarkdownLatexPreview(data: value.text);
         },
       ),
     );
