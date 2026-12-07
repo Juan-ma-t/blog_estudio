@@ -1,11 +1,11 @@
 {
-    "name": "admin_app",
-    "short_name": "admin_app",
+    "name": "Panel Admin · Blog de Estudios",
+    "short_name": "Blog Admin",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0F1D2C",
+    "theme_color": "#0F1D2C",
+    "description": "Panel privado de administración del Blog de Estudios.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

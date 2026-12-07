@@ -33,13 +33,26 @@
   <meta name="twitter:image" content="{{ seo.og_image }}">
   {% endif %}
 
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png">
   <link rel="stylesheet" href="/static/css/main.css">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="site-brand" href="/">{{ site_name }}</a>
+      <a class="site-brand" href="/">
+        <img
+          class="site-logo"
+          src="/static/img/logo.webp"
+          alt=""
+          width="32"
+          height="32"
+          decoding="async"
+        >
+        <span>{{ site_name }}</span>
+      </a>
       <nav class="site-nav" aria-label="Navegación principal">
         <a href="/" {% if active_nav == 'home' %}aria-current="page"{% endif %}>Inicio</a>
         <a href="/blog" {% if active_nav == 'blog' %}aria-current="page"{% endif %}>Artículos</a>

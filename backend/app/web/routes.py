@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request, status
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
@@ -119,6 +119,15 @@ def render_not_found_page(
         name="404.html",
         context=_base_context(seo=seo, donations_enabled=donations_enabled),
         status_code=status.HTTP_404_NOT_FOUND,
+    )
+
+
+@router.get("/favicon.ico", include_in_schema=False)
+def favicon_ico() -> FileResponse:
+    return FileResponse(
+        STATIC_DIR / "favicon.ico",
+        media_type="image/x-icon",
+        headers={"Cache-Control": "public, max-age=86400"},
     )
 
 

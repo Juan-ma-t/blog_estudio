@@ -68,10 +68,21 @@ a:focus-visible {
 }
 
 .site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
   font-weight: 700;
   font-size: 1.125rem;
   color: var(--text);
   letter-spacing: -0.01em;
+}
+
+.site-logo {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.4rem;
+  flex-shrink: 0;
 }
 
 .site-brand:hover {
