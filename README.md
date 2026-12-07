@@ -21,7 +21,9 @@ blog/
 │       ├── core/             # Cliente HTTP + JWT, tema Material 3, shell responsive
 │       └── features/         # auth, posts (lista + editor Markdown), categories, media, subscribers
 ├── docker/                   # Scripts de inicialización para Docker
-└── docker-compose.yml        # PostgreSQL 16 local para desarrollo y pytest
+├── docker-compose.yml        # PostgreSQL 16 local para desarrollo y pytest
+├── render.yaml               # Blueprint de despliegue en Render (Fase 6)
+└── DEPLOY.md                 # Guía completa de despliegue, Supabase, HTTPS y SEO
 ```
 
 ## Requisitos previos
@@ -127,3 +129,7 @@ Para activar los comentarios al final de cada artículo, completa en `backend\.e
 - `POST /api/posts/{id}/publish` y `POST /api/posts/{id}/unpublish`
 - `GET/POST /api/media`, `DELETE /api/media/{id}` — Valida JPG/PNG/WebP, convierte a WebP y sube a Supabase Storage (o `/uploads` en local)
 - `GET /api/subscribers` — Lista paginada de suscriptores (solo lectura en el panel Flutter)
+
+## Despliegue a producción (Fase 6)
+
+El repositorio incluye [backend/Dockerfile](backend/Dockerfile), [render.yaml](render.yaml) y la guía paso a paso en [DEPLOY.md](DEPLOY.md) (Supabase + RLS, Render, Flutter Web release, dominio HTTPS, Google Search Console y verificación Lighthouse).

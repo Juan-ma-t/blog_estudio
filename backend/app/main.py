@@ -42,7 +42,7 @@ settings = get_settings()
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.4.0",
+    version="1.0.0",
 )
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
@@ -53,6 +53,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next) -> Response:
+    """Agrega cabeceras estándar de seguridad y evita indexar /api en buscadores."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if request.url.path.startswith("/api"):
+        response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
+    return response
 
 
 @app.exception_handler(StarletteHTTPException)

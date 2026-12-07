@@ -1,0 +1,57 @@
+# Blueprint de despliegue en Render (https://render.com/docs/blueprint-spec)
+# Conecta este repositorio en Render -> New -> Blueprint para crear el servicio automáticamente.
+
+services:
+  - type: web
+    name: blog-estudios-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: "Blog de Estudios"
+      - key: APP_ENV
+        value: production
+      - key: SITE_URL
+        sync: false # Ej. https://tu-dominio.com (sin barra final)
+      - key: DATABASE_URL
+        sync: false # URI de Supabase Session Pooler: postgresql+psycopg://...?sslmode=require
+      - key: CORS_ORIGINS
+        sync: false # Ej. https://admin.tu-dominio.com (URL donde despliegues Flutter Web)
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: JWT_EXPIRE_MINUTES
+        value: "1440"
+      - key: LOGIN_RATE_LIMIT_ATTEMPTS
+        value: "5"
+      - key: LOGIN_RATE_LIMIT_WINDOW_SECONDS
+        value: "300"
+      - key: SUPABASE_URL
+        sync: false # Ej. https://<tu-ref>.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false # Clave secreta del servidor (Project Settings -> API Keys)
+      - key: SUPABASE_STORAGE_BUCKET
+        value: blog-media
+      - key: MEDIA_MAX_SIZE_MB
+        value: "5"
+      - key: DONATION_KOFI_URL
+        sync: false # Opcional: https://ko-fi.com/tu-usuario
+      - key: DONATION_BUYMEACOFFEE_URL
+        sync: false # Opcional: https://buymeacoffee.com/tu-usuario
+      - key: GISCUS_REPO
+        sync: false # Opcional: usuario/repo
+      - key: GISCUS_REPO_ID
+        sync: false
+      - key: GISCUS_CATEGORY
+        sync: false
+      - key: GISCUS_CATEGORY_ID
+        sync: false
+      - key: GISCUS_MAPPING
+        value: pathname
+      - key: GISCUS_THEME
+        value: light
+      - key: GISCUS_LANG
+        value: es
