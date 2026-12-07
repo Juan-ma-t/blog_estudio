@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     app_name: str = "Blog de Estudios"
     app_env: str = "development"
     site_url: str = "http://localhost:8000"
+    admin_panel_url: str = "http://localhost:8080"
 
     database_url: str = (
         "postgresql+psycopg://blog_user:blog_password@localhost:5433/blog_dev"

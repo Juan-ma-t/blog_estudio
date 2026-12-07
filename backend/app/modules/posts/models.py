@@ -21,6 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base, TimestampMixin
 
 if TYPE_CHECKING:
+    from app.modules.auth.models import AdminUser
     from app.modules.categories.models import Category
 
 
@@ -42,6 +43,7 @@ class Post(TimestampMixin, Base):
             name="positive_reading_time",
         ),
         Index("ix_posts_category_id", "category_id"),
+        Index("ix_posts_author_id", "author_id"),
         Index(
             "ix_posts_published_at",
             "published_at",
@@ -84,12 +86,25 @@ class Post(TimestampMixin, Base):
         ForeignKey("categories.id", ondelete="SET NULL"),
         nullable=True,
     )
+    author_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("admin_users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
 
     category: Mapped[Category | None] = relationship(back_populates="posts")
+    author: Mapped[AdminUser | None] = relationship(back_populates="posts")
     slug_redirects: Mapped[list[PostSlugRedirect]] = relationship(
         back_populates="post",
         passive_deletes=True,
     )
+
+    @property
+    def author_display_name(self) -> str:
+        """Nombre público del autor del artículo (con respaldo si es un post previo)."""
+        if self.author is not None and self.author.name.strip():
+            return self.author.name.strip()
+        return "Juanma"
 
     @property
     def effective_meta_title(self) -> str:

@@ -39,7 +39,10 @@ def list_posts(
     category_slug: str | None = None,
     search: str | None = None,
 ) -> tuple[list[Post], int]:
-    stmt = select(Post).options(selectinload(Post.category))
+    stmt = select(Post).options(
+        selectinload(Post.category),
+        selectinload(Post.author),
+    )
     count_stmt = select(func.count(Post.id))
 
     if post_status is not None:
@@ -82,7 +85,7 @@ def list_posts(
 def get_post_by_id(db: Session, post_id: int) -> Post:
     stmt = (
         select(Post)
-        .options(selectinload(Post.category))
+        .options(selectinload(Post.category), selectinload(Post.author))
         .where(Post.id == post_id)
     )
     post = db.scalar(stmt)
@@ -97,7 +100,7 @@ def get_post_by_id(db: Session, post_id: int) -> Post:
 def get_post_by_slug(db: Session, slug: str) -> Post:
     stmt = (
         select(Post)
-        .options(selectinload(Post.category))
+        .options(selectinload(Post.category), selectinload(Post.author))
         .where(Post.slug == slug)
     )
     post = db.scalar(stmt)
@@ -109,7 +112,12 @@ def get_post_by_slug(db: Session, slug: str) -> Post:
     return post
 
 
-def create_post(db: Session, payload: PostCreate) -> Post:
+def create_post(
+    db: Session,
+    payload: PostCreate,
+    *,
+    author_id: int | None = None,
+) -> Post:
     is_custom_slug = payload.slug is not None
     raw_slug = payload.slug if is_custom_slug else payload.title
     normalized_slug = slugify(raw_slug)
@@ -147,6 +155,7 @@ def create_post(db: Session, payload: PostCreate) -> Post:
         meta_description=payload.meta_description,
         published_at=published_at,
         category_id=payload.category_id,
+        author_id=author_id,
     )
     db.add(post)
     try:
@@ -311,7 +320,7 @@ def get_published_post_by_slug(db: Session, slug: str) -> Post | None:
     """Devuelve un artículo publicado por slug o None si no existe o sigue en borrador."""
     stmt = (
         select(Post)
-        .options(selectinload(Post.category))
+        .options(selectinload(Post.category), selectinload(Post.author))
         .where(Post.slug == slug, Post.status == PostStatus.PUBLISHED.value)
     )
     return db.scalar(stmt)

@@ -165,12 +165,13 @@ def build_article_json_ld(
     post: Post,
     *,
     site_url: str,
-    author_name: str = "Juanma",
+    author_name: str | None = None,
     publisher_name: str = "Blog de Estudios",
 ) -> str:
     """Construye el JSON-LD schema.org tipo Article para motores de búsqueda."""
     base = _normalize_site_url(site_url)
     article_url = f"{base}/blog/{post.slug}"
+    resolved_author = author_name or post.author_display_name
     payload: dict[str, object] = {
         "@context": "https://schema.org",
         "@type": "Article",
@@ -184,7 +185,7 @@ def build_article_json_ld(
         "inLanguage": "es",
         "author": {
             "@type": "Person",
-            "name": author_name,
+            "name": resolved_author,
         },
         "publisher": {
             "@type": "Organization",

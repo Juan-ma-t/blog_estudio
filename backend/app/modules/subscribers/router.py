@@ -5,14 +5,14 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.modules.auth.service import get_current_admin
+from app.modules.auth.service import require_admin_role
 from app.modules.subscribers import service
 from app.modules.subscribers.schemas import SubscriberListResponse, SubscriberRead
 
 api_router = APIRouter(
     prefix="/api/subscribers",
     tags=["subscribers"],
-    dependencies=[Depends(get_current_admin)],
+    dependencies=[Depends(require_admin_role)],
 )
 
 public_router = APIRouter(include_in_schema=False)

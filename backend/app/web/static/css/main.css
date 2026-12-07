@@ -110,6 +110,21 @@ a:focus-visible {
   color: var(--text);
 }
 
+.site-nav .nav-admin-link {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.site-nav .nav-admin-link:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  text-decoration: none;
+}
+
 /* Contenido principal */
 .site-main {
   flex: 1;

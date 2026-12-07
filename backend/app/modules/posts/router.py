@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.modules.auth.models import AdminUser
 from app.modules.auth.service import get_current_admin
 from app.modules.posts import service
 from app.modules.posts.models import PostStatus
@@ -69,9 +70,10 @@ def get_post(
 )
 def create_post(
     payload: PostCreate,
+    current_user: AdminUser = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> PostRead:
-    return service.create_post(db, payload)
+    return service.create_post(db, payload, author_id=current_user.id)
 
 
 @router.put("/{post_id}", response_model=PostRead)

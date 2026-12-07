@@ -17,6 +17,8 @@ services:
         value: production
       - key: SITE_URL
         sync: false # Ej. https://tu-dominio.com (sin barra final)
+      - key: ADMIN_PANEL_URL
+        sync: false # Ej. https://admin.tu-dominio.com (acceso directo al panel Flutter)
       - key: DATABASE_URL
         sync: false # URI de Supabase Session Pooler: postgresql+psycopg://...?sslmode=require
       - key: CORS_ORIGINS

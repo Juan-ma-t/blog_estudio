@@ -36,7 +36,7 @@
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/main.css?v=2">
+  <link rel="stylesheet" href="/static/css/main.css?v=3">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -60,6 +60,14 @@
         <a href="/donar" {% if active_nav == 'donate' %}aria-current="page"{% endif %}>Donar</a>
         {% endif %}
         <a href="/rss.xml">RSS</a>
+        {% if admin_panel_url %}
+        <a
+          class="nav-admin-link"
+          href="{{ admin_panel_url }}"
+          target="_blank"
+          rel="nofollow noopener noreferrer"
+        >Panel</a>
+        {% endif %}
       </nav>
     </div>
   </header>
@@ -80,6 +88,9 @@
         {% endif %}
         <a href="/sitemap.xml">Sitemap</a>
         <a href="/rss.xml">RSS</a>
+        {% if admin_panel_url %}
+        <a href="{{ admin_panel_url }}" target="_blank" rel="nofollow noopener noreferrer">Panel</a>
+        {% endif %}
       </div>
     </div>
   </footer>

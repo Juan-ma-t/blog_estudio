@@ -13,6 +13,13 @@ class CategorySummary(BaseModel):
     slug: str
 
 
+class AuthorSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+
+
 class PostBase(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
     excerpt: str | None = Field(default=None, max_length=500)
@@ -79,6 +86,8 @@ class PostRead(BaseModel):
     published_at: datetime | None
     category_id: int | None
     category: CategorySummary | None
+    author_id: int | None = None
+    author: AuthorSummary | None = None
     created_at: datetime
     updated_at: datetime
 

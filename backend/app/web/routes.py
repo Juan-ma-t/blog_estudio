@@ -91,6 +91,7 @@ def base_context(
     return {
         "site_name": settings.app_name,
         "site_url": settings.site_url.rstrip("/"),
+        "admin_panel_url": settings.admin_panel_url.strip().rstrip("/"),
         "current_year": datetime.now(timezone.utc).year,
         "active_nav": active_nav,
         "donations_enabled": donations_enabled,

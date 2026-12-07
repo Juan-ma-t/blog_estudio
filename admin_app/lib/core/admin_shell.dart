@@ -11,8 +11,24 @@ import '../features/posts/posts_list_screen.dart';
 import '../features/posts/posts_view_model.dart';
 import '../features/subscribers/subscribers_screen.dart';
 import '../features/subscribers/subscribers_view_model.dart';
+import '../features/users/users_screen.dart';
+import '../features/users/users_view_model.dart';
 
-/// Contenedor responsive principal: NavigationRail en web/escritorio, NavigationBar en móvil.
+class _ShellSection {
+  const _ShellSection({
+    required this.title,
+    required this.icon,
+    required this.selectedIcon,
+    required this.page,
+  });
+
+  final String title;
+  final IconData icon;
+  final IconData selectedIcon;
+  final Widget page;
+}
+
+/// Contenedor responsive principal: muestra solo las secciones permitidas según rol.
 class AdminShell extends StatefulWidget {
   const AdminShell({
     super.key,
@@ -22,6 +38,7 @@ class AdminShell extends StatefulWidget {
     required this.mediaViewModel,
     required this.subscribersViewModel,
     required this.donationsViewModel,
+    required this.usersViewModel,
   });
 
   final AuthViewModel authViewModel;
@@ -30,6 +47,7 @@ class AdminShell extends StatefulWidget {
   final MediaViewModel mediaViewModel;
   final SubscribersViewModel subscribersViewModel;
   final DonationsViewModel donationsViewModel;
+  final UsersViewModel usersViewModel;
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -38,27 +56,60 @@ class AdminShell extends StatefulWidget {
 class _AdminShellState extends State<AdminShell> {
   int _selectedIndex = 0;
 
-  static const _titles = [
-    'Entradas',
-    'Categorías',
-    'Imágenes',
-    'Suscriptores',
-    'Donaciones',
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      PostsListScreen(
-        postsViewModel: widget.postsViewModel,
-        categoriesViewModel: widget.categoriesViewModel,
-        mediaViewModel: widget.mediaViewModel,
+    final user = widget.authViewModel.user;
+    final isAdmin = user?.isAdmin ?? false;
+
+    final sections = <_ShellSection>[
+      _ShellSection(
+        title: 'Entradas',
+        icon: Icons.article_outlined,
+        selectedIcon: Icons.article,
+        page: PostsListScreen(
+          postsViewModel: widget.postsViewModel,
+          categoriesViewModel: widget.categoriesViewModel,
+          mediaViewModel: widget.mediaViewModel,
+        ),
       ),
-      CategoriesScreen(viewModel: widget.categoriesViewModel),
-      MediaLibraryScreen(viewModel: widget.mediaViewModel),
-      SubscribersScreen(viewModel: widget.subscribersViewModel),
-      DonationsSettingsScreen(viewModel: widget.donationsViewModel),
+      _ShellSection(
+        title: 'Categorías',
+        icon: Icons.category_outlined,
+        selectedIcon: Icons.category,
+        page: CategoriesScreen(viewModel: widget.categoriesViewModel),
+      ),
+      _ShellSection(
+        title: 'Imágenes',
+        icon: Icons.photo_library_outlined,
+        selectedIcon: Icons.photo_library,
+        page: MediaLibraryScreen(viewModel: widget.mediaViewModel),
+      ),
+      if (isAdmin) ...[
+        _ShellSection(
+          title: 'Suscriptores',
+          icon: Icons.mail_outline,
+          selectedIcon: Icons.mail,
+          page: SubscribersScreen(viewModel: widget.subscribersViewModel),
+        ),
+        _ShellSection(
+          title: 'Donaciones',
+          icon: Icons.favorite_outline,
+          selectedIcon: Icons.favorite,
+          page: DonationsSettingsScreen(viewModel: widget.donationsViewModel),
+        ),
+        _ShellSection(
+          title: 'Usuarios',
+          icon: Icons.group_outlined,
+          selectedIcon: Icons.group,
+          page: UsersScreen(
+            viewModel: widget.usersViewModel,
+            currentUserId: user?.id,
+          ),
+        ),
+      ],
     ];
+
+    final safeIndex = _selectedIndex < sections.length ? _selectedIndex : 0;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -67,17 +118,22 @@ class _AdminShellState extends State<AdminShell> {
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              'Blog Admin · ${_titles[_selectedIndex]}',
+              'Blog Admin · ${sections[safeIndex].title}',
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             actions: [
-              if (widget.authViewModel.user != null)
+              if (user != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Center(
                     child: Chip(
-                      avatar: const Icon(Icons.person_outline, size: 16),
-                      label: Text(widget.authViewModel.user!.email),
+                      avatar: Icon(
+                        user.isAdmin
+                            ? Icons.shield_outlined
+                            : Icons.edit_outlined,
+                        size: 16,
+                      ),
+                      label: Text('${user.name} · ${user.roleLabel}'),
                     ),
                   ),
                 ),
@@ -93,45 +149,26 @@ class _AdminShellState extends State<AdminShell> {
             children: [
               if (isWide) ...[
                 NavigationRail(
-                  selectedIndex: _selectedIndex,
+                  selectedIndex: safeIndex,
                   onDestinationSelected: (index) {
                     setState(() => _selectedIndex = index);
                   },
                   labelType: NavigationRailLabelType.all,
-                  destinations: const [
-                    NavigationRailDestination(
-                      icon: Icon(Icons.article_outlined),
-                      selectedIcon: Icon(Icons.article),
-                      label: Text('Entradas'),
-                    ),
-                    NavigationRailDestination(
-                      icon: Icon(Icons.category_outlined),
-                      selectedIcon: Icon(Icons.category),
-                      label: Text('Categorías'),
-                    ),
-                    NavigationRailDestination(
-                      icon: Icon(Icons.photo_library_outlined),
-                      selectedIcon: Icon(Icons.photo_library),
-                      label: Text('Imágenes'),
-                    ),
-                    NavigationRailDestination(
-                      icon: Icon(Icons.mail_outline),
-                      selectedIcon: Icon(Icons.mail),
-                      label: Text('Suscriptores'),
-                    ),
-                    NavigationRailDestination(
-                      icon: Icon(Icons.favorite_outline),
-                      selectedIcon: Icon(Icons.favorite),
-                      label: Text('Donaciones'),
-                    ),
+                  destinations: [
+                    for (final section in sections)
+                      NavigationRailDestination(
+                        icon: Icon(section.icon),
+                        selectedIcon: Icon(section.selectedIcon),
+                        label: Text(section.title),
+                      ),
                   ],
                 ),
                 const VerticalDivider(width: 1),
               ],
               Expanded(
                 child: IndexedStack(
-                  index: _selectedIndex,
-                  children: pages,
+                  index: safeIndex,
+                  children: [for (final section in sections) section.page],
                 ),
               ),
             ],
@@ -139,36 +176,17 @@ class _AdminShellState extends State<AdminShell> {
           bottomNavigationBar: isWide
               ? null
               : NavigationBar(
-                  selectedIndex: _selectedIndex,
+                  selectedIndex: safeIndex,
                   onDestinationSelected: (index) {
                     setState(() => _selectedIndex = index);
                   },
-                  destinations: const [
-                    NavigationDestination(
-                      icon: Icon(Icons.article_outlined),
-                      selectedIcon: Icon(Icons.article),
-                      label: 'Entradas',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.category_outlined),
-                      selectedIcon: Icon(Icons.category),
-                      label: 'Categorías',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.photo_library_outlined),
-                      selectedIcon: Icon(Icons.photo_library),
-                      label: 'Imágenes',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.mail_outline),
-                      selectedIcon: Icon(Icons.mail),
-                      label: 'Suscriptores',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.favorite_outline),
-                      selectedIcon: Icon(Icons.favorite),
-                      label: 'Donaciones',
-                    ),
+                  destinations: [
+                    for (final section in sections)
+                      NavigationDestination(
+                        icon: Icon(section.icon),
+                        selectedIcon: Icon(section.selectedIcon),
+                        label: section.title,
+                      ),
                   ],
                 ),
         );

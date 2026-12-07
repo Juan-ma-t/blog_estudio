@@ -120,3 +120,75 @@ def test_upsert_single_admin_keeps_only_one_author(
     total_admins = db_session.scalar(select(func.count(AdminUser.id)))
     assert total_admins == 1
     assert updated.email == "juanma@estudios.dev"
+
+
+def test_admin_can_create_writer_and_rbac_enforces_roles(
+    client: TestClient,
+    anon_client: TestClient,
+) -> None:
+    # Admin crea un nuevo escritor
+    create_resp = client.post(
+        "/api/auth/users",
+        json={
+            "name": "Ana Física",
+            "email": "ana@blog.local",
+            "password": "WriterPassword123!",
+            "role": "writer",
+        },
+    )
+    assert create_resp.status_code == 201
+    writer = create_resp.json()
+    assert writer["role"] == "writer"
+    assert writer["name"] == "Ana Física"
+    assert writer["is_active"] is True
+
+    # Escritor inicia sesión y obtiene su propio JWT
+    login_resp = anon_client.post(
+        "/api/auth/login",
+        json={"email": "ana@blog.local", "password": "WriterPassword123!"},
+    )
+    assert login_resp.status_code == 200
+    writer_headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+
+    # Escritor SÍ puede publicar artículos y queda como autor
+    post_resp = anon_client.post(
+        "/api/posts",
+        headers=writer_headers,
+        json={
+            "title": "Artículo de Ana",
+            "content_md": "Contenido escrito por Ana.",
+            "status": "published",
+        },
+    )
+    assert post_resp.status_code == 201
+    post_data = post_resp.json()
+    assert post_data["author"]["name"] == "Ana Física"
+
+    public_article = anon_client.get(f"/blog/{post_data['slug']}")
+    assert public_article.status_code == 200
+    assert "Por Ana Física" in public_article.text
+    assert 'rel="nofollow noopener noreferrer"' in public_article.text
+
+    # Escritor NO puede gestionar usuarios, donaciones ni ver suscriptores (403)
+    assert anon_client.get("/api/auth/users", headers=writer_headers).status_code == 403
+    assert (
+        anon_client.get("/api/donations/settings", headers=writer_headers).status_code
+        == 403
+    )
+    assert (
+        anon_client.get("/api/subscribers", headers=writer_headers).status_code == 403
+    )
+
+    # Admin desactiva al escritor -> su login falla con 403
+    deact = client.put(
+        f"/api/auth/users/{writer['id']}",
+        json={"is_active": False},
+    )
+    assert deact.status_code == 200
+    assert deact.json()["is_active"] is False
+
+    blocked_login = anon_client.post(
+        "/api/auth/login",
+        json={"email": "ana@blog.local", "password": "WriterPassword123!"},
+    )
+    assert blocked_login.status_code == 403

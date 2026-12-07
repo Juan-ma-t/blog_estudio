@@ -22,7 +22,10 @@ void main() {
             'expires_in': 3600,
             'user': {
               'id': 1,
+              'name': 'Juanma',
               'email': 'juanma@blog.dev',
+              'role': 'admin',
+              'is_active': true,
               'created_at': '2026-12-02T10:00:00Z',
             },
           }),
@@ -112,6 +115,22 @@ void main() {
           headers: {'content-type': 'application/json; charset=utf-8'},
         );
       }
+      if (request.url.path == '/api/auth/users') {
+        return http.Response(
+          jsonEncode([
+            {
+              'id': 1,
+              'name': 'Juanma',
+              'email': 'juanma@blog.dev',
+              'role': 'admin',
+              'is_active': true,
+              'created_at': '2026-12-02T10:00:00Z',
+            },
+          ]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
       return http.Response('Not found', 404);
     });
 
@@ -192,9 +211,28 @@ void main() {
         return http.Response(
           jsonEncode({
             'id': 1,
+            'name': 'Juanma',
             'email': 'juanma@blog.dev',
+            'role': 'admin',
+            'is_active': true,
             'created_at': '2026-12-02T10:00:00Z',
           }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/auth/users' && request.method == 'GET') {
+        return http.Response(
+          jsonEncode([
+            {
+              'id': 1,
+              'name': 'Juanma',
+              'email': 'juanma@blog.dev',
+              'role': 'admin',
+              'is_active': true,
+              'created_at': '2026-12-02T10:00:00Z',
+            },
+          ]),
           200,
           headers: {'content-type': 'application/json; charset=utf-8'},
         );
@@ -358,6 +396,68 @@ void main() {
       savedDonationsPayload!['kofi_url'],
       equals('https://ko-fi.com/juanma'),
     );
+  });
+
+  testWidgets('Usuario con rol escritor solo ve Entradas, Categorías e Imágenes',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final mockClient = MockClient((request) async {
+      if (request.url.path == '/api/auth/me') {
+        return http.Response(
+          jsonEncode({
+            'id': 2,
+            'name': 'Ana Escritora',
+            'email': 'ana@blog.dev',
+            'role': 'writer',
+            'is_active': true,
+            'created_at': '2026-12-07T06:00:00Z',
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/categories') {
+        return http.Response(
+          jsonEncode([]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/posts') {
+        return http.Response(
+          jsonEncode({'items': [], 'total': 0, 'skip': 0, 'limit': 50}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/media') {
+        return http.Response(
+          jsonEncode({'items': [], 'total': 0, 'skip': 0, 'limit': 60}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response('Forbidden', 403);
+    });
+
+    await tester.pumpWidget(
+      BlogAdminApp(
+        apiBaseUrl: 'http://localhost:8000',
+        tokenStorage: InMemoryTokenStorage('writer-token'),
+        httpClient: mockClient,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Entradas'), findsOneWidget);
+    expect(find.text('Categorías'), findsOneWidget);
+    expect(find.text('Imágenes'), findsOneWidget);
+    expect(find.text('Usuarios'), findsNothing);
+    expect(find.text('Donaciones'), findsNothing);
+    expect(find.text('Suscriptores'), findsNothing);
   });
 
   test('MediaItem deserializa JSON y expone enlace Markdown', () {

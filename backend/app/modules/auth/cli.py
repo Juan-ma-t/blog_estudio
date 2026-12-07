@@ -19,6 +19,11 @@ def main() -> None:
     )
     parser.add_argument("--email", required=True, help="Correo del autor administrador")
     parser.add_argument(
+        "--name",
+        default="Juanma",
+        help="Nombre público del autor (por defecto: Juanma)",
+    )
+    parser.add_argument(
         "--password",
         default=None,
         help="Contraseña (si se omite, se solicitará de forma segura en terminal)",
@@ -35,7 +40,12 @@ def main() -> None:
 
     with SessionLocal() as db:
         try:
-            admin = upsert_single_admin(db, email=args.email, password=password)
+            admin = upsert_single_admin(
+                db,
+                email=args.email,
+                password=password,
+                name=args.name,
+            )
         except ValueError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             sys.exit(1)

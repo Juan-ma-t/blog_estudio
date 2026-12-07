@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.database import get_db
-from app.modules.auth.service import get_current_admin
+from app.modules.auth.service import require_admin_role
 from app.modules.donations import service
 from app.modules.donations.schemas import (
     DonationSettingsRead,
@@ -22,7 +22,7 @@ from app.web.routes import (
 api_router = APIRouter(
     prefix="/api/donations",
     tags=["donations"],
-    dependencies=[Depends(get_current_admin)],
+    dependencies=[Depends(require_admin_role)],
 )
 
 public_router = APIRouter(include_in_schema=False)

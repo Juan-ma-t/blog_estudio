@@ -34,7 +34,7 @@
       {% if post.category %}
       <a class="badge" href="/categoria/{{ post.category.slug }}">{{ post.category.name }}</a>
       {% endif %}
-      <span>Por Juanma</span>
+      <span>Por {{ post.author_display_name }}</span>
       {% if post.published_at %}
       <time datetime="{{ post.published_at.isoformat() }}">{{ post.published_at | format_date_es }}</time>
       {% endif %}
