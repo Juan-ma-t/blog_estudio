@@ -16,8 +16,12 @@
   <header class="article-header">
     <h1>Apoyar el proyecto</h1>
     <p class="article-lead">
+      {% if donation_config and donation_config.description %}
+      {{ donation_config.description }}
+      {% else %}
       Todo el contenido del {{ site_name }} es abierto, gratuito y sin publicidad invasiva.
       Si estos apuntes de física, programación o ingeniería te ahorraron tiempo, puedes apoyar su continuidad.
+      {% endif %}
     </p>
   </header>
 

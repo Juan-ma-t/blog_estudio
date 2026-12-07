@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 from sqlalchemy.orm import Session
 
 from app.modules.categories import service as categories_service
+from app.modules.donations import service as donations_service
 from app.modules.posts import service as posts_service
 from app.modules.posts.models import Post
 
@@ -65,7 +66,8 @@ def generate_sitemap_xml(db: Session, *, site_url: str) -> str:
     )
     _add_url(f"{base}/", lastmod=latest_mod, changefreq="daily", priority="1.0")
     _add_url(f"{base}/blog", lastmod=latest_mod, changefreq="daily", priority="0.9")
-    _add_url(f"{base}/donar", changefreq="monthly", priority="0.5")
+    if donations_service.is_donations_enabled(db):
+        _add_url(f"{base}/donar", changefreq="monthly", priority="0.5")
 
     # Solo incluimos categorías que tienen al menos un artículo publicado
     for category, count in categories_with_counts:

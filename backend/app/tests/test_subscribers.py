@@ -69,7 +69,6 @@ def test_subscription_form_appears_on_home_and_article_pages(
     home = client.get("/")
     assert home.status_code == 200
     assert 'action="/suscribirse"' in home.text
-    assert 'href="/donar"' in home.text
 
     article = client.get(f"/blog/{post['slug']}")
     assert article.status_code == 200

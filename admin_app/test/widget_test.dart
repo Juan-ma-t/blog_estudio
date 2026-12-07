@@ -99,6 +99,19 @@ void main() {
           headers: {'content-type': 'application/json; charset=utf-8'},
         );
       }
+      if (request.url.path == '/api/donations/settings') {
+        return http.Response(
+          jsonEncode({
+            'enabled': false,
+            'kofi_url': null,
+            'buymeacoffee_url': null,
+            'description': null,
+            'updated_at': null,
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
       return http.Response('Not found', 404);
     });
 
@@ -171,6 +184,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     Map<String, dynamic>? createdPayload;
+    Map<String, dynamic>? savedDonationsPayload;
     final posts = <Map<String, dynamic>>[];
 
     final mockClient = MockClient((request) async {
@@ -213,6 +227,33 @@ void main() {
             'total': 1,
             'skip': 0,
             'limit': 100,
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/donations/settings' &&
+          request.method == 'GET') {
+        return http.Response(
+          jsonEncode({
+            'enabled': false,
+            'kofi_url': null,
+            'buymeacoffee_url': null,
+            'description': null,
+            'updated_at': null,
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/donations/settings' &&
+          request.method == 'PUT') {
+        savedDonationsPayload =
+            jsonDecode(utf8.decode(request.bodyBytes)) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({
+            ...savedDonationsPayload!,
+            'updated_at': '2026-12-07T06:35:00Z',
           }),
           200,
           headers: {'content-type': 'application/json; charset=utf-8'},
@@ -299,6 +340,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('lector@estudios.dev'), findsOneWidget);
     expect(find.text('Pendiente'), findsOneWidget);
+
+    // Navegar a la pestaña Donaciones permite activar/configurar enlaces
+    await tester.tap(find.text('Donaciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('donations_enabled_switch')));
+    await tester.enterText(
+      find.byKey(const Key('donations_kofi_field')),
+      'https://ko-fi.com/juanma',
+    );
+    await tester.tap(find.byKey(const Key('donations_save_button')));
+    await tester.pumpAndSettle();
+
+    expect(savedDonationsPayload, isNotNull);
+    expect(savedDonationsPayload!['enabled'], isTrue);
+    expect(
+      savedDonationsPayload!['kofi_url'],
+      equals('https://ko-fi.com/juanma'),
+    );
   });
 
   test('MediaItem deserializa JSON y expone enlace Markdown', () {

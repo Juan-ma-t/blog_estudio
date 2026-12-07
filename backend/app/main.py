@@ -13,7 +13,10 @@ from app.core.config import get_settings
 from app.core.database import get_db
 from app.modules.auth.router import router as auth_router
 from app.modules.categories.router import router as categories_router
-from app.modules.donations.router import router as donations_router
+from app.modules.donations.router import (
+    api_router as donations_api_router,
+    public_router as donations_public_router,
+)
 from app.modules.media.router import router as media_router
 from app.modules.media.service import LOCAL_UPLOADS_DIR
 from app.modules.posts.router import router as posts_router
@@ -119,6 +122,7 @@ app.include_router(posts_router)
 app.include_router(media_router)
 app.include_router(subscribers_api_router)
 app.include_router(subscribers_public_router)
-app.include_router(donations_router)
+app.include_router(donations_api_router)
+app.include_router(donations_public_router)
 app.include_router(seo_router)
 app.include_router(web_router)

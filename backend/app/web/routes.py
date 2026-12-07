@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.modules.categories import service as categories_service
+from app.modules.donations import service as donations_service
 from app.modules.posts import service as posts_service
 from app.modules.seo import service as seo_service
 from app.web.markdown import render_markdown
@@ -84,6 +85,7 @@ def base_context(
     *,
     seo: SeoMeta,
     active_nav: str = "",
+    donations_enabled: bool = False,
 ) -> dict[str, object]:
     settings = get_settings()
     return {
@@ -91,6 +93,7 @@ def base_context(
         "site_url": settings.site_url.rstrip("/"),
         "current_year": datetime.now(timezone.utc).year,
         "active_nav": active_nav,
+        "donations_enabled": donations_enabled,
         "seo": seo,
     }
 
@@ -98,7 +101,11 @@ def base_context(
 _base_context = base_context
 
 
-def render_not_found_page(request: Request) -> HTMLResponse:
+def render_not_found_page(
+    request: Request,
+    *,
+    donations_enabled: bool = False,
+) -> HTMLResponse:
     """Renderiza una página 404 semántica con código HTTP 404 real."""
     settings = get_settings()
     site_url = settings.site_url.rstrip("/")
@@ -110,7 +117,7 @@ def render_not_found_page(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
         request=request,
         name="404.html",
-        context=_base_context(seo=seo),
+        context=_base_context(seo=seo, donations_enabled=donations_enabled),
         status_code=status.HTTP_404_NOT_FOUND,
     )
 
@@ -125,6 +132,7 @@ def home_page(
 
     latest_posts, _ = posts_service.list_published_posts(db, skip=0, limit=5)
     categories = categories_service.list_categories_with_published_counts(db)
+    donations_enabled = donations_service.is_donations_enabled(db)
 
     seo = SeoMeta(
         title=_truncate_meta(f"{settings.app_name} | Apuntes técnicos", 60),
@@ -132,7 +140,11 @@ def home_page(
         canonical_url=f"{site_url}/",
     )
     context = {
-        **_base_context(seo=seo, active_nav="home"),
+        **_base_context(
+            seo=seo,
+            active_nav="home",
+            donations_enabled=donations_enabled,
+        ),
         "posts": latest_posts,
         "categories": categories,
         "sub_status": request.query_params.get("sub"),
@@ -153,6 +165,7 @@ def blog_list_page(
 ) -> HTMLResponse:
     settings = get_settings()
     site_url = settings.site_url.rstrip("/")
+    donations_enabled = donations_service.is_donations_enabled(db)
 
     skip = (page - 1) * _POSTS_PER_PAGE
     posts, total = posts_service.list_published_posts(
@@ -162,7 +175,7 @@ def blog_list_page(
     )
     total_pages = max(1, math.ceil(total / _POSTS_PER_PAGE))
     if page > total_pages and total > 0:
-        return render_not_found_page(request)
+        return render_not_found_page(request, donations_enabled=donations_enabled)
 
     categories = categories_service.list_categories_with_published_counts(db)
 
@@ -189,7 +202,11 @@ def blog_list_page(
     next_url = f"{site_url}/blog?page={page + 1}" if page < total_pages else None
 
     context = {
-        **_base_context(seo=seo, active_nav="blog"),
+        **_base_context(
+            seo=seo,
+            active_nav="blog",
+            donations_enabled=donations_enabled,
+        ),
         "posts": posts,
         "total": total,
         "page": page,
@@ -214,6 +231,7 @@ def post_detail_page(
 ) -> Response:
     settings = get_settings()
     site_url = settings.site_url.rstrip("/")
+    donations_enabled = donations_service.is_donations_enabled(db)
 
     post = posts_service.get_published_post_by_slug(db, slug)
     if post is None:
@@ -224,7 +242,7 @@ def post_detail_page(
                 url=f"/blog/{redirect_slug}",
                 status_code=status.HTTP_301_MOVED_PERMANENTLY,
             )
-        return render_not_found_page(request)
+        return render_not_found_page(request, donations_enabled=donations_enabled)
 
     rendered = render_markdown(post.content_md)
     related_posts = posts_service.list_related_posts(db, post, limit=3)
@@ -289,7 +307,11 @@ def post_detail_page(
         }
 
     context = {
-        **_base_context(seo=seo, active_nav="blog"),
+        **_base_context(
+            seo=seo,
+            active_nav="blog",
+            donations_enabled=donations_enabled,
+        ),
         "post": post,
         "rendered": rendered,
         "related_posts": related_posts,
@@ -315,10 +337,11 @@ def category_detail_page(
 ) -> HTMLResponse:
     settings = get_settings()
     site_url = settings.site_url.rstrip("/")
+    donations_enabled = donations_service.is_donations_enabled(db)
 
     category = categories_service.find_category_by_slug(db, slug)
     if category is None:
-        return render_not_found_page(request)
+        return render_not_found_page(request, donations_enabled=donations_enabled)
 
     skip = (page - 1) * _POSTS_PER_PAGE
     posts, total = posts_service.list_published_posts(
@@ -329,7 +352,7 @@ def category_detail_page(
     )
     total_pages = max(1, math.ceil(total / _POSTS_PER_PAGE))
     if page > total_pages and total > 0:
-        return render_not_found_page(request)
+        return render_not_found_page(request, donations_enabled=donations_enabled)
 
     canonical_path = (
         f"/categoria/{category.slug}"
@@ -370,7 +393,11 @@ def category_detail_page(
     )
 
     context = {
-        **_base_context(seo=seo, active_nav="blog"),
+        **_base_context(
+            seo=seo,
+            active_nav="blog",
+            donations_enabled=donations_enabled,
+        ),
         "category": category,
         "posts": posts,
         "total": total,

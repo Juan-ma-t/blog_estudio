@@ -15,6 +15,7 @@ from app.main import app
 from app.modules.auth import models as auth_models  # noqa: F401
 from app.modules.auth.service import upsert_single_admin
 from app.modules.categories import models as categories_models  # noqa: F401
+from app.modules.donations import models as donations_models  # noqa: F401
 from app.modules.media import models as media_models  # noqa: F401
 from app.modules.posts import models as posts_models  # noqa: F401
 from app.modules.subscribers import models as subscribers_models  # noqa: F401
@@ -65,8 +66,8 @@ def _cleanup_test_state(db_engine: Engine) -> None:
     with db_engine.begin() as conn:
         conn.execute(
             text(
-                "TRUNCATE TABLE subscribers, media, admin_users, post_slug_redirects, "
-                "posts, categories RESTART IDENTITY CASCADE"
+                "TRUNCATE TABLE donation_settings, subscribers, media, admin_users, "
+                "post_slug_redirects, posts, categories RESTART IDENTITY CASCADE"
             )
         )
 

@@ -43,7 +43,9 @@
       <nav class="site-nav" aria-label="Navegación principal">
         <a href="/" {% if active_nav == 'home' %}aria-current="page"{% endif %}>Inicio</a>
         <a href="/blog" {% if active_nav == 'blog' %}aria-current="page"{% endif %}>Artículos</a>
+        {% if donations_enabled %}
         <a href="/donar" {% if active_nav == 'donate' %}aria-current="page"{% endif %}>Donar</a>
+        {% endif %}
         <a href="/rss.xml">RSS</a>
       </nav>
     </div>
@@ -60,7 +62,9 @@
       <p style="margin: 0;">&copy; {{ current_year }} {{ site_name }} — Apuntes públicos de estudio de Juanma.</p>
       <div class="footer-links">
         <a href="/blog">Artículos</a>
+        {% if donations_enabled %}
         <a href="/donar">Donar</a>
+        {% endif %}
         <a href="/sitemap.xml">Sitemap</a>
         <a href="/rss.xml">RSS</a>
       </div>

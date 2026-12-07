@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../features/auth/auth_view_model.dart';
 import '../features/categories/categories_screen.dart';
 import '../features/categories/categories_view_model.dart';
+import '../features/donations/donations_settings_screen.dart';
+import '../features/donations/donations_view_model.dart';
 import '../features/media/media_library_screen.dart';
 import '../features/media/media_view_model.dart';
 import '../features/posts/posts_list_screen.dart';
@@ -19,6 +21,7 @@ class AdminShell extends StatefulWidget {
     required this.categoriesViewModel,
     required this.mediaViewModel,
     required this.subscribersViewModel,
+    required this.donationsViewModel,
   });
 
   final AuthViewModel authViewModel;
@@ -26,6 +29,7 @@ class AdminShell extends StatefulWidget {
   final CategoriesViewModel categoriesViewModel;
   final MediaViewModel mediaViewModel;
   final SubscribersViewModel subscribersViewModel;
+  final DonationsViewModel donationsViewModel;
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -39,6 +43,7 @@ class _AdminShellState extends State<AdminShell> {
     'Categorías',
     'Imágenes',
     'Suscriptores',
+    'Donaciones',
   ];
 
   @override
@@ -52,6 +57,7 @@ class _AdminShellState extends State<AdminShell> {
       CategoriesScreen(viewModel: widget.categoriesViewModel),
       MediaLibraryScreen(viewModel: widget.mediaViewModel),
       SubscribersScreen(viewModel: widget.subscribersViewModel),
+      DonationsSettingsScreen(viewModel: widget.donationsViewModel),
     ];
 
     return LayoutBuilder(
@@ -113,6 +119,11 @@ class _AdminShellState extends State<AdminShell> {
                       selectedIcon: Icon(Icons.mail),
                       label: Text('Suscriptores'),
                     ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.favorite_outline),
+                      selectedIcon: Icon(Icons.favorite),
+                      label: Text('Donaciones'),
+                    ),
                   ],
                 ),
                 const VerticalDivider(width: 1),
@@ -152,6 +163,11 @@ class _AdminShellState extends State<AdminShell> {
                       icon: Icon(Icons.mail_outline),
                       selectedIcon: Icon(Icons.mail),
                       label: 'Suscriptores',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.favorite_outline),
+                      selectedIcon: Icon(Icons.favorite),
+                      label: 'Donaciones',
                     ),
                   ],
                 ),
