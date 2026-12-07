@@ -72,6 +72,26 @@
     {{ rendered.html | safe }}
   </div>
 
+  {% if post.sources %}
+  <section class="sources-section" id="fuentes" aria-labelledby="fuentes-heading">
+    <h2 id="fuentes-heading">Fuentes y referencias</h2>
+    <ol class="sources-list">
+      {% for source in post.sources %}
+      <li>
+        {% if source.url %}
+        <a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
+        {% else %}
+        <span class="source-title">{{ source.title }}</span>
+        {% endif %}
+        {% if source.note %}
+        <span class="source-note"> — {{ source.note }}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
   {% if giscus %}
   <section class="comments-section" id="comentarios" aria-labelledby="comentarios-heading">
     <h2 id="comentarios-heading">Comentarios</h2>

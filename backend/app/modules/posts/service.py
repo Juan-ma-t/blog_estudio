@@ -153,6 +153,7 @@ def create_post(
         reading_time_min=calculate_reading_time_min(payload.content_md),
         meta_title=payload.meta_title,
         meta_description=payload.meta_description,
+        sources=[s.model_dump(mode="json") for s in payload.sources],
         published_at=published_at,
         category_id=payload.category_id,
         author_id=author_id,
@@ -235,6 +236,13 @@ def update_post(db: Session, post_id: int, payload: PostUpdate) -> Post:
 
     if "meta_description" in updates:
         post.meta_description = updates["meta_description"]
+
+    if "sources" in updates:
+        post.sources = (
+            [s.model_dump(mode="json") for s in payload.sources]
+            if payload.sources is not None
+            else []
+        )
 
     if "category_id" in updates:
         new_category_id = updates["category_id"]

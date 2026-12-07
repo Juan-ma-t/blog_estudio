@@ -18,6 +18,40 @@ class CategorySummary {
   }
 }
 
+class PostSource {
+  const PostSource({
+    required this.title,
+    this.url,
+    this.note,
+  });
+
+  final String title;
+  final String? url;
+  final String? note;
+
+  factory PostSource.fromJson(Map<String, dynamic> json) {
+    return PostSource(
+      title: json['title'] as String,
+      url: json['url'] as String?,
+      note: json['note'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    String? clean(String? value) {
+      if (value == null) return null;
+      final trimmed = value.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+
+    return {
+      'title': title.trim(),
+      'url': clean(url),
+      'note': clean(note),
+    };
+  }
+}
+
 enum PostStatus {
   draft('draft', 'Borrador'),
   published('published', 'Publicado'),
@@ -51,6 +85,7 @@ class Post {
     this.coverImageAlt,
     this.metaTitle,
     this.metaDescription,
+    this.sources = const [],
     this.publishedAt,
     this.categoryId,
     this.category,
@@ -67,6 +102,7 @@ class Post {
   final int readingTimeMin;
   final String? metaTitle;
   final String? metaDescription;
+  final List<PostSource> sources;
   final DateTime? publishedAt;
   final int? categoryId;
   final CategorySummary? category;
@@ -76,6 +112,9 @@ class Post {
   bool get isPublished => status == PostStatus.published;
 
   factory Post.fromJson(Map<String, dynamic> json) {
+    final rawSources = (json['sources'] as List<dynamic>?)
+            ?.cast<Map<String, dynamic>>() ??
+        const [];
     return Post(
       id: (json['id'] as num).toInt(),
       title: json['title'] as String,
@@ -88,6 +127,7 @@ class Post {
       readingTimeMin: (json['reading_time_min'] as num?)?.toInt() ?? 1,
       metaTitle: json['meta_title'] as String?,
       metaDescription: json['meta_description'] as String?,
+      sources: rawSources.map(PostSource.fromJson).toList(),
       publishedAt: json['published_at'] != null
           ? DateTime.parse(json['published_at'] as String)
           : null,
@@ -131,6 +171,7 @@ class PostDraftPayload {
     this.coverImageAlt,
     this.metaTitle,
     this.metaDescription,
+    this.sources = const [],
     this.categoryId,
   });
 
@@ -143,6 +184,7 @@ class PostDraftPayload {
   final PostStatus status;
   final String? metaTitle;
   final String? metaDescription;
+  final List<PostSource> sources;
   final int? categoryId;
 
   Map<String, dynamic> toJson({bool includeEmptySlug = false}) {
@@ -163,6 +205,7 @@ class PostDraftPayload {
       'status': status.apiValue,
       'meta_title': clean(metaTitle),
       'meta_description': clean(metaDescription),
+      'sources': sources.map((s) => s.toJson()).toList(),
       'category_id': categoryId,
     };
   }

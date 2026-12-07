@@ -38,6 +38,7 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
   late final TextEditingController _metaTitleController;
   late final TextEditingController _metaDescController;
 
+  late List<PostSource> _sources;
   int? _selectedCategoryId;
   bool _isSaving = false;
   bool _mobilePreviewMode = false;
@@ -55,6 +56,7 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
     _metaTitleController = TextEditingController(text: post?.metaTitle ?? '');
     _metaDescController =
         TextEditingController(text: post?.metaDescription ?? '');
+    _sources = List<PostSource>.from(post?.sources ?? const []);
     _selectedCategoryId = post?.categoryId;
 
     if (widget.categoriesViewModel.categories.isEmpty) {
@@ -117,6 +119,23 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
     _insertMarkdownSnippet('\n${selected.markdown}\n');
   }
 
+  Future<void> _openSourceDialog({int? editIndex}) async {
+    final existing = editIndex != null ? _sources[editIndex] : null;
+    final result = await showDialog<PostSource>(
+      context: context,
+      builder: (_) => _SourceEditorDialog(existing: existing),
+    );
+
+    if (result == null || !mounted) return;
+    setState(() {
+      if (editIndex != null) {
+        _sources[editIndex] = result;
+      } else {
+        _sources.add(result);
+      }
+    });
+  }
+
   Future<void> _save({required PostStatus targetStatus}) async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
@@ -132,6 +151,7 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
         status: targetStatus,
         metaTitle: _metaTitleController.text,
         metaDescription: _metaDescController.text,
+        sources: _sources,
         categoryId: _selectedCategoryId,
       );
 
@@ -473,6 +493,131 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: 16),
+
+            // Sección de fuentes y referencias bibliográficas del estudio
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.menu_book_outlined, size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Fuentes del estudio (${_sources.length})',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const Spacer(),
+                        OutlinedButton.icon(
+                          key: const Key('add_source_button'),
+                          onPressed: _isSaving ? null : () => _openSourceDialog(),
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('Agregar fuente'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (_sources.isEmpty)
+                      Text(
+                        'Agrega libros, papers, videos o documentación que usaste para estudiar este tema. Aparecerán al final del artículo.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                      )
+                    else
+                      ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: _sources.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final source = _sources[index];
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: CircleAvatar(
+                              radius: 14,
+                              child: Text(
+                                '${index + 1}',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                            title: Text(
+                              source.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (source.url != null &&
+                                    source.url!.isNotEmpty)
+                                  Text(
+                                    source.url!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
+                                  ),
+                                if (source.note != null &&
+                                    source.note!.isNotEmpty)
+                                  Text(
+                                    source.note!,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                              ],
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Editar fuente',
+                                  onPressed: _isSaving
+                                      ? null
+                                      : () => _openSourceDialog(
+                                            editIndex: index,
+                                          ),
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 20,
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Quitar fuente',
+                                  onPressed: _isSaving
+                                      ? null
+                                      : () {
+                                          setState(
+                                            () => _sources.removeAt(index),
+                                          );
+                                        },
+                                  icon: Icon(
+                                    Icons.delete_outline,
+                                    size: 20,
+                                    color: Theme.of(context).colorScheme.error,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -522,6 +667,124 @@ class _PostEditorScreenState extends State<PostEditorScreen> {
           return MarkdownLatexPreview(data: value.text);
         },
       ),
+    );
+  }
+}
+
+/// Diálogo con ciclo de vida propio para crear o editar una fuente de estudio
+/// sin liberar controladores antes de que termine la animación de salida.
+class _SourceEditorDialog extends StatefulWidget {
+  const _SourceEditorDialog({this.existing});
+
+  final PostSource? existing;
+
+  @override
+  State<_SourceEditorDialog> createState() => _SourceEditorDialogState();
+}
+
+class _SourceEditorDialogState extends State<_SourceEditorDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _titleCtrl;
+  late final TextEditingController _urlCtrl;
+  late final TextEditingController _noteCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleCtrl = TextEditingController(text: widget.existing?.title ?? '');
+    _urlCtrl = TextEditingController(text: widget.existing?.url ?? '');
+    _noteCtrl = TextEditingController(text: widget.existing?.note ?? '');
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _urlCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Navigator.of(context).pop(
+      PostSource(
+        title: _titleCtrl.text.trim(),
+        url: _urlCtrl.text.trim().isEmpty ? null : _urlCtrl.text.trim(),
+        note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.existing == null ? 'Agregar fuente' : 'Editar fuente'),
+      content: SizedBox(
+        width: 440,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                key: const Key('source_title_field'),
+                controller: _titleCtrl,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Título o cita bibliográfica *',
+                  hintText:
+                      'Ej. Tipler & Mosca — Física, o Documentación Python',
+                ),
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) {
+                    return 'El título de la fuente es obligatorio.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('source_url_field'),
+                controller: _urlCtrl,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(
+                  labelText: 'Enlace / URL (opcional)',
+                  hintText: 'https://...',
+                ),
+                validator: (val) {
+                  final text = (val ?? '').trim();
+                  if (text.isEmpty) return null;
+                  if (!text.startsWith('https://') &&
+                      !text.startsWith('http://')) {
+                    return 'Debe comenzar con https:// o http://';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('source_note_field'),
+                controller: _noteCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Nota o capítulo (opcional)',
+                  hintText: 'Ej. Cap. 4, págs. 80–95',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          key: const Key('source_save_button'),
+          onPressed: _submit,
+          child: const Text('Guardar fuente'),
+        ),
+      ],
     );
   }
 }

@@ -367,12 +367,36 @@ void main() {
     // Vista previa en vivo renderiza el encabezado y texto Markdown
     expect(find.text('Concepto clave'), findsOneWidget);
 
+    // Agregar una fuente de estudio al artículo
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('add_source_button')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const Key('add_source_button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('source_title_field')),
+      'Feynman Lectures on Physics',
+    );
+    await tester.enterText(
+      find.byKey(const Key('source_url_field')),
+      'https://www.feynmanlectures.caltech.edu/',
+    );
+    await tester.tap(find.byKey(const Key('source_save_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Feynman Lectures on Physics'), findsOneWidget);
+
     await tester.tap(find.byKey(const Key('publish_post_button')));
     await tester.pumpAndSettle();
 
     expect(createdPayload, isNotNull);
     expect(createdPayload!['title'], equals('Energía Potencial'));
     expect(createdPayload!['status'], equals('published'));
+    expect(
+      (createdPayload!['sources'] as List).first['title'],
+      equals('Feynman Lectures on Physics'),
+    );
     expect(find.text('Energía Potencial'), findsOneWidget);
 
     // Navegar a la pestaña Suscriptores (solo lectura) muestra los registros

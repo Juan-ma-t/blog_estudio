@@ -94,6 +94,16 @@ def test_post_detail_seo_katex_pygments_toc_and_related_posts(
             ),
             "cover_image_url": "https://cdn.example.com/energia.webp",
             "cover_image_alt": "Esquema de péndulo simple",
+            "sources": [
+                {
+                    "title": "Tipler & Mosca — Física para la ciencia y la tecnología",
+                    "note": "Cap. 7: Conservación de la energía",
+                },
+                {
+                    "title": "MIT OpenCourseWare 8.01",
+                    "url": "https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/",
+                },
+            ],
             "status": "published",
             "category_id": cat["id"],
         },
@@ -118,10 +128,13 @@ def test_post_detail_seo_katex_pygments_toc_and_related_posts(
     ld_types = {block["@type"] for block in ld_blocks}
     assert ld_types == {"Article", "BreadcrumbList"}
 
-    # Pygments, KaTeX condicional, tabla de contenidos y relacionados
+    # Pygments, KaTeX condicional, tabla de contenidos, fuentes y relacionados
     assert 'class="codehilite"' in html
     assert "katex.min.js" in html
     assert 'aria-label="Tabla de contenido"' in html
+    assert "Fuentes y referencias" in html
+    assert "Tipler &amp; Mosca" in html
+    assert "https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/" in html
     assert related["title"] in html
 
     # Un artículo SIN fórmulas NO debe cargar KaTeX (Core Web Vitals)

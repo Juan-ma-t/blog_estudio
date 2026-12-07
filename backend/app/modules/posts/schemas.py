@@ -20,6 +20,42 @@ class AuthorSummary(BaseModel):
     name: str
 
 
+class PostSource(BaseModel):
+    """Fuente o referencia bibliográfica asociada a un artículo de estudio."""
+
+    title: str = Field(..., min_length=1, max_length=300)
+    url: str | None = Field(default=None, max_length=2048)
+    note: str | None = Field(default=None, max_length=300)
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("El título de la fuente no puede estar vacío.")
+        return cleaned
+
+    @field_validator("url")
+    @classmethod
+    def validate_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if not (cleaned.startswith("https://") or cleaned.startswith("http://")):
+            raise ValueError("La URL de la fuente debe empezar por https:// o http://.")
+        return cleaned
+
+    @field_validator("note")
+    @classmethod
+    def validate_note(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
 class PostBase(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
     excerpt: str | None = Field(default=None, max_length=500)
@@ -29,6 +65,7 @@ class PostBase(BaseModel):
     status: PostStatus = Field(default=PostStatus.DRAFT)
     meta_title: str | None = Field(default=None, max_length=200)
     meta_description: str | None = Field(default=None, max_length=320)
+    sources: list[PostSource] = Field(default_factory=list)
     category_id: int | None = Field(default=None, gt=0)
     published_at: datetime | None = Field(default=None)
 
@@ -55,6 +92,7 @@ class PostUpdate(BaseModel):
     status: PostStatus | None = Field(default=None)
     meta_title: str | None = Field(default=None, max_length=200)
     meta_description: str | None = Field(default=None, max_length=320)
+    sources: list[PostSource] | None = Field(default=None)
     category_id: int | None = Field(default=None, gt=0)
     published_at: datetime | None = Field(default=None)
 
@@ -83,6 +121,7 @@ class PostRead(BaseModel):
     reading_time_min: int
     meta_title: str | None
     meta_description: str | None
+    sources: list[PostSource] = Field(default_factory=list)
     published_at: datetime | None
     category_id: int | None
     category: CategorySummary | None

@@ -198,6 +198,12 @@ def build_article_json_ld(
         payload["image"] = [post.cover_image_url]
     if post.category is not None:
         payload["articleSection"] = post.category.name
+    if post.sources:
+        payload["citation"] = [
+            source.get("url") or source.get("title")
+            for source in post.sources
+            if source.get("url") or source.get("title")
+        ]
 
     # Evita que secuencias `</` dentro de un texto rompan la etiqueta <script>
     return json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
