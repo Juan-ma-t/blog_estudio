@@ -7,6 +7,7 @@ from app.core.config import get_settings
 from app.core.database import Base
 
 # Importar todos los modelos para que Base.metadata registre todas las tablas
+from app.modules.analytics import models as analytics_models  # noqa: F401
 from app.modules.auth import models as auth_models  # noqa: F401
 from app.modules.categories import models as categories_models  # noqa: F401
 from app.modules.donations import models as donations_models  # noqa: F401

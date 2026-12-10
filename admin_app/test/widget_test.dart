@@ -97,6 +97,36 @@ void main() {
           headers: {'content-type': 'application/json; charset=utf-8'},
         );
       }
+      if (request.url.path == '/api/analytics/summary') {
+        return http.Response(
+          jsonEncode({
+            'days': 30,
+            'total_views': 42,
+            'views_today': 5,
+            'views_last_7_days': 18,
+            'views_period': 42,
+            'unique_visitors_period': 27,
+            'daily_views': [
+              {'date': '2026-12-09', 'views': 3, 'unique_visitors': 2},
+              {'date': '2026-12-10', 'views': 5, 'unique_visitors': 4},
+            ],
+            'top_posts': [
+              {
+                'post_id': 1,
+                'title': 'Leyes de Newton',
+                'slug': 'leyes-de-newton',
+                'views': 19,
+              },
+            ],
+            'top_referrers': [
+              {'host': 'google.com', 'views': 11},
+            ],
+            'cloudflare_enabled': true,
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
       if (request.url.path == '/api/subscribers') {
         return http.Response(
           jsonEncode({'items': [], 'total': 0, 'skip': 0, 'limit': 100}),
@@ -249,6 +279,36 @@ void main() {
       if (request.url.path == '/api/media') {
         return http.Response(
           jsonEncode({'items': [], 'total': 0, 'skip': 0, 'limit': 60}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/analytics/summary') {
+        return http.Response(
+          jsonEncode({
+            'days': 30,
+            'total_views': 42,
+            'views_today': 5,
+            'views_last_7_days': 18,
+            'views_period': 42,
+            'unique_visitors_period': 27,
+            'daily_views': [
+              {'date': '2026-12-09', 'views': 3, 'unique_visitors': 2},
+              {'date': '2026-12-10', 'views': 5, 'unique_visitors': 4},
+            ],
+            'top_posts': [
+              {
+                'post_id': 1,
+                'title': 'Leyes de Newton',
+                'slug': 'leyes-de-newton',
+                'views': 19,
+              },
+            ],
+            'top_referrers': [
+              {'host': 'google.com', 'views': 11},
+            ],
+            'cloudflare_enabled': true,
+          }),
           200,
           headers: {'content-type': 'application/json; charset=utf-8'},
         );
@@ -484,6 +544,7 @@ void main() {
     expect(find.text('Usuarios'), findsNothing);
     expect(find.text('Donaciones'), findsNothing);
     expect(find.text('Suscriptores'), findsNothing);
+    expect(find.text('Estadísticas'), findsNothing);
   });
 
   testWidgets('MarkdownLatexPreview renderiza fórmulas en línea y en bloque', (
@@ -503,6 +564,134 @@ void main() {
 
     expect(find.byType(Math), findsNWidgets(2));
     expect(find.textContaining(r'$E = mc^2$'), findsNothing);
+  });
+
+  testWidgets('MarkdownLatexPreview resalta código Python con colores y etiqueta', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: MarkdownLatexPreview(
+            data: '```python\n'
+                'import pandas as pd\n'
+                'import matplotlib.pyplot as plt\n'
+                '```',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('python'), findsOneWidget);
+    final selectable = tester.widget<SelectableText>(
+      find.byType(SelectableText),
+    );
+    final rootSpan = selectable.textSpan!;
+    final children = rootSpan.children!.cast<TextSpan>();
+    final importSpan = children.firstWhere((s) => s.text == 'import');
+    expect(importSpan.style?.color, equals(const Color(0xFF93C5FD)));
+    final pandasSpan = children.firstWhere((s) => s.text == 'pandas');
+    expect(pandasSpan.style?.color, equals(const Color(0xFF67E8F9)));
+  });
+
+  testWidgets('Pestaña Estadísticas muestra métricas, top artículos y Cloudflare', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final mockClient = MockClient((request) async {
+      if (request.url.path == '/api/auth/me') {
+        return http.Response(
+          jsonEncode({
+            'id': 1,
+            'name': 'Juanma',
+            'email': 'juanma@blog.dev',
+            'role': 'admin',
+            'is_active': true,
+            'created_at': '2026-12-02T10:00:00Z',
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/analytics/summary') {
+        return http.Response(
+          jsonEncode({
+            'days': 30,
+            'total_views': 128,
+            'views_today': 12,
+            'views_last_7_days': 49,
+            'views_period': 128,
+            'unique_visitors_period': 84,
+            'daily_views': [
+              {'date': '2026-12-09', 'views': 9, 'unique_visitors': 6},
+              {'date': '2026-12-10', 'views': 12, 'unique_visitors': 8},
+            ],
+            'top_posts': [
+              {
+                'post_id': 2,
+                'title': 'Modelo de regresión lineal',
+                'slug': 'modelo-regresion-lineal',
+                'views': 55,
+              },
+            ],
+            'top_referrers': [
+              {'host': 'google.com', 'views': 31},
+            ],
+            'cloudflare_enabled': true,
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/categories' ||
+          request.url.path == '/api/auth/users') {
+        return http.Response(
+          jsonEncode([]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/donations/settings') {
+        return http.Response(
+          jsonEncode({
+            'enabled': false,
+            'kofi_url': null,
+            'buymeacoffee_url': null,
+            'description': null,
+            'updated_at': null,
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response(
+        jsonEncode({'items': [], 'total': 0, 'skip': 0, 'limit': 50}),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    await tester.pumpWidget(
+      BlogAdminApp(
+        apiBaseUrl: 'http://localhost:8000',
+        tokenStorage: InMemoryTokenStorage('admin-token'),
+        httpClient: mockClient,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Estadísticas'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('128'), findsOneWidget);
+    expect(find.text('84'), findsOneWidget);
+    expect(find.text('Modelo de regresión lineal'), findsOneWidget);
+    expect(find.text('google.com'), findsOneWidget);
+    expect(find.text('Cloudflare Web Analytics: Activo'), findsOneWidget);
   });
 
   test('MediaItem deserializa JSON y expone enlace Markdown', () {

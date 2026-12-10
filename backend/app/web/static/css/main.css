@@ -433,27 +433,43 @@ a:focus-visible {
 
 .codehilite .c,
 .codehilite .c1,
-.codehilite .cm { color: #a1a1aa; font-style: italic; }
+.codehilite .cm,
+.codehilite .ch,
+.codehilite .cs { color: #a1a1aa; font-style: italic; }
 .codehilite .k,
 .codehilite .kd,
 .codehilite .kn,
 .codehilite .kp,
 .codehilite .kr,
 .codehilite .kt { color: #93c5fd; font-weight: 600; }
+.codehilite .kc { color: #fbbf24; font-weight: 600; }
 .codehilite .s,
 .codehilite .s1,
 .codehilite .s2,
+.codehilite .sa,
 .codehilite .sb,
-.codehilite .sd { color: #86efac; }
+.codehilite .sc,
+.codehilite .sd,
+.codehilite .sr,
+.codehilite .ss { color: #86efac; }
+.codehilite .se,
+.codehilite .si { color: #fdba74; }
 .codehilite .mi,
 .codehilite .mf,
 .codehilite .mh,
-.codehilite .mo { color: #fcd34d; }
+.codehilite .mo,
+.codehilite .mb,
+.codehilite .il { color: #fcd34d; }
 .codehilite .nf,
-.codehilite .nc { color: #c4b5fd; }
-.codehilite .nb { color: #67e8f9; }
+.codehilite .fm,
+.codehilite .nc,
+.codehilite .nd { color: #c4b5fd; }
+.codehilite .nb,
+.codehilite .bp,
+.codehilite .nn { color: #67e8f9; }
 .codehilite .o,
 .codehilite .ow { color: #fda4af; }
+.codehilite .p { color: #d4d4d8; }
 
 /* Fórmulas KaTeX */
 .math-block {

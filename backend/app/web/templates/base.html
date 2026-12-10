@@ -36,7 +36,7 @@
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/main.css?v=4">
+  <link rel="stylesheet" href="/static/css/main.css?v=5">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -95,5 +95,8 @@
     </div>
   </footer>
   {% block extra_scripts %}{% endblock %}
+  {% if cloudflare_web_analytics_token %}
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ cloudflare_web_analytics_token }}"}'></script>
+  {% endif %}
 </body>
 </html>

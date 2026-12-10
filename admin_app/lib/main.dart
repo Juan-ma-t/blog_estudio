@@ -7,6 +7,8 @@ import 'core/config.dart';
 import 'core/theme.dart';
 import 'core/token_storage.dart';
 import 'core/widgets/state_views.dart';
+import 'features/analytics/analytics_repository.dart';
+import 'features/analytics/analytics_view_model.dart';
 import 'features/auth/auth_repository.dart';
 import 'features/auth/auth_view_model.dart';
 import 'features/auth/login_screen.dart';
@@ -53,6 +55,7 @@ class _BlogAdminAppState extends State<BlogAdminApp> {
   late final SubscribersViewModel _subscribersViewModel;
   late final DonationsViewModel _donationsViewModel;
   late final UsersViewModel _usersViewModel;
+  late final AnalyticsViewModel _analyticsViewModel;
 
   @override
   void initState() {
@@ -89,6 +92,9 @@ class _BlogAdminAppState extends State<BlogAdminApp> {
     _usersViewModel = UsersViewModel(
       repository: UsersRepository(apiClient: _apiClient),
     );
+    _analyticsViewModel = AnalyticsViewModel(
+      repository: AnalyticsRepository(apiClient: _apiClient),
+    );
 
     _authViewModel.checkSession();
   }
@@ -110,6 +116,7 @@ class _BlogAdminAppState extends State<BlogAdminApp> {
     _subscribersViewModel.dispose();
     _donationsViewModel.dispose();
     _usersViewModel.dispose();
+    _analyticsViewModel.dispose();
     super.dispose();
   }
 
@@ -137,6 +144,7 @@ class _BlogAdminAppState extends State<BlogAdminApp> {
                 subscribersViewModel: _subscribersViewModel,
                 donationsViewModel: _donationsViewModel,
                 usersViewModel: _usersViewModel,
+                analyticsViewModel: _analyticsViewModel,
               ),
           };
         },

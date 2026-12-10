@@ -57,3 +57,5 @@ services:
         value: light
       - key: GISCUS_LANG
         value: es
+      - key: CLOUDFLARE_WEB_ANALYTICS_TOKEN
+        value: "" # Opcional: token de Cloudflare Web Analytics (sin cookies)

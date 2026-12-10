@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     giscus_theme: str = "light"
     giscus_lang: str = "es"
 
+    # Cloudflare Web Analytics (opcional, sin cookies: pegar el token del beacon)
+    cloudflare_web_analytics_token: str = ""
+
     @model_validator(mode="after")
     def _resolve_site_url(self) -> "Settings":
         """Si SITE_URL está vacío en Render, usa automáticamente RENDER_EXTERNAL_URL."""
@@ -93,6 +96,10 @@ class Settings(BaseSettings):
             and self.supabase_service_role_key.strip()
             and self.supabase_storage_bucket.strip()
         )
+
+    @property
+    def cloudflare_web_analytics_enabled(self) -> bool:
+        return bool(self.cloudflare_web_analytics_token.strip())
 
     @property
     def media_max_size_bytes(self) -> int:

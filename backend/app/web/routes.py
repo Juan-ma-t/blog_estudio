@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.database import get_db
+from app.modules.analytics import service as analytics_service
 from app.modules.categories import service as categories_service
 from app.modules.donations import service as donations_service
 from app.modules.posts import service as posts_service
@@ -92,6 +93,7 @@ def base_context(
         "site_name": settings.app_name,
         "site_url": settings.site_url.rstrip("/"),
         "admin_panel_url": settings.admin_panel_url.strip().rstrip("/"),
+        "cloudflare_web_analytics_token": settings.cloudflare_web_analytics_token.strip(),
         "current_year": datetime.now(timezone.utc).year,
         "active_nav": active_nav,
         "donations_enabled": donations_enabled,
@@ -160,6 +162,7 @@ def home_page(
         "sub_status": request.query_params.get("sub"),
         "subscribe_next_url": "/",
     }
+    analytics_service.record_page_view(db, request=request, path="/")
     return templates.TemplateResponse(
         request=request,
         name="home.html",
@@ -226,6 +229,7 @@ def blog_list_page(
         "prev_url": prev_url,
         "next_url": next_url,
     }
+    analytics_service.record_page_view(db, request=request, path=canonical_path)
     return templates.TemplateResponse(
         request=request,
         name="blog_list.html",
@@ -331,6 +335,12 @@ def post_detail_page(
         "sub_status": request.query_params.get("sub"),
         "subscribe_next_url": f"/blog/{post.slug}",
     }
+    analytics_service.record_page_view(
+        db,
+        request=request,
+        path=f"/blog/{post.slug}",
+        post_id=post.id,
+    )
     return templates.TemplateResponse(
         request=request,
         name="post_detail.html",
@@ -417,6 +427,7 @@ def category_detail_page(
         "prev_url": prev_url,
         "next_url": next_url,
     }
+    analytics_service.record_page_view(db, request=request, path=canonical_path)
     return templates.TemplateResponse(
         request=request,
         name="category_detail.html",

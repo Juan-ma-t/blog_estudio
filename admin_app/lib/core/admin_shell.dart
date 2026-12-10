@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../features/analytics/analytics_screen.dart';
+import '../features/analytics/analytics_view_model.dart';
 import '../features/auth/auth_view_model.dart';
 import '../features/categories/categories_screen.dart';
 import '../features/categories/categories_view_model.dart';
@@ -39,6 +41,7 @@ class AdminShell extends StatefulWidget {
     required this.subscribersViewModel,
     required this.donationsViewModel,
     required this.usersViewModel,
+    required this.analyticsViewModel,
   });
 
   final AuthViewModel authViewModel;
@@ -48,6 +51,7 @@ class AdminShell extends StatefulWidget {
   final SubscribersViewModel subscribersViewModel;
   final DonationsViewModel donationsViewModel;
   final UsersViewModel usersViewModel;
+  final AnalyticsViewModel analyticsViewModel;
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -86,6 +90,12 @@ class _AdminShellState extends State<AdminShell> {
       ),
       if (isAdmin) ...[
         _ShellSection(
+          title: 'Estadísticas',
+          icon: Icons.insights_outlined,
+          selectedIcon: Icons.insights,
+          page: AnalyticsScreen(viewModel: widget.analyticsViewModel),
+        ),
+        _ShellSection(
           title: 'Suscriptores',
           icon: Icons.mail_outline,
           selectedIcon: Icons.mail,
@@ -114,8 +124,45 @@ class _AdminShellState extends State<AdminShell> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 800;
+        final useDrawer = !isWide && sections.length > 5;
 
         return Scaffold(
+          drawer: useDrawer
+              ? Drawer(
+                  child: SafeArea(
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                          child: Text(
+                            'Blog Admin',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        const Divider(),
+                        for (var i = 0; i < sections.length; i++)
+                          ListTile(
+                            leading: Icon(
+                              i == safeIndex
+                                  ? sections[i].selectedIcon
+                                  : sections[i].icon,
+                            ),
+                            title: Text(sections[i].title),
+                            selected: i == safeIndex,
+                            onTap: () {
+                              setState(() => _selectedIndex = i);
+                              Navigator.of(context).pop();
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                )
+              : null,
           appBar: AppBar(
             title: Text(
               'Blog Admin · ${sections[safeIndex].title}',
@@ -148,20 +195,29 @@ class _AdminShellState extends State<AdminShell> {
           body: Row(
             children: [
               if (isWide) ...[
-                NavigationRail(
-                  selectedIndex: safeIndex,
-                  onDestinationSelected: (index) {
-                    setState(() => _selectedIndex = index);
-                  },
-                  labelType: NavigationRailLabelType.all,
-                  destinations: [
-                    for (final section in sections)
-                      NavigationRailDestination(
-                        icon: Icon(section.icon),
-                        selectedIcon: Icon(section.selectedIcon),
-                        label: Text(section.title),
+                SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight - kToolbarHeight,
+                    ),
+                    child: IntrinsicHeight(
+                      child: NavigationRail(
+                        selectedIndex: safeIndex,
+                        onDestinationSelected: (index) {
+                          setState(() => _selectedIndex = index);
+                        },
+                        labelType: NavigationRailLabelType.all,
+                        destinations: [
+                          for (final section in sections)
+                            NavigationRailDestination(
+                              icon: Icon(section.icon),
+                              selectedIcon: Icon(section.selectedIcon),
+                              label: Text(section.title),
+                            ),
+                        ],
                       ),
-                  ],
+                    ),
+                  ),
                 ),
                 const VerticalDivider(width: 1),
               ],
@@ -173,7 +229,7 @@ class _AdminShellState extends State<AdminShell> {
               ),
             ],
           ),
-          bottomNavigationBar: isWide
+          bottomNavigationBar: (isWide || useDrawer)
               ? null
               : NavigationBar(
                   selectedIndex: safeIndex,

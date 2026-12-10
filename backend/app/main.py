@@ -11,6 +11,7 @@ from starlette.types import Scope
 
 from app.core.config import get_settings
 from app.core.database import get_db
+from app.modules.analytics.router import router as analytics_router
 from app.modules.auth.router import router as auth_router
 from app.modules.categories.router import router as categories_router
 from app.modules.donations.router import (
@@ -117,6 +118,7 @@ app.mount(
 )
 
 app.include_router(auth_router)
+app.include_router(analytics_router)
 app.include_router(categories_router)
 app.include_router(posts_router)
 app.include_router(media_router)
